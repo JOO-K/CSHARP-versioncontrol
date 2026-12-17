@@ -204,7 +204,7 @@ async function buildShareCard(album, review) {
   // unlit disc reads as part of the rating rather than as background texture.
   const empty = 'rgba(255,255,255,0.85)';
   const MAIN  = "'DM Sans', system-ui, sans-serif";
-  const MONO  = "'SUSE Mono', 'Courier New', monospace";
+  const MONO  = "'DM Sans', system-ui, sans-serif";
 
   /* Art first — the background IS the cover, so nothing can be painted under it. */
   const cover = await shLoadImage(album.image);
@@ -472,6 +472,7 @@ const SHARE_APPS = {
   x:    { label: 'X',         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4.5 4.5 19.5 19.5"/><path d="M19.5 4.5 4.5 19.5"/></svg>' },
   sms:  { label: 'Messages',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.6a8 8 0 0 1-8.6 8 9 9 0 0 1-3.2-.6L3.5 20.5l1.7-4.4a7.9 7.9 0 0 1-1.7-4.5 8 8 0 0 1 8.6-8 8 8 0 0 1 8.4 8Z"/></svg>' },
   link: { label: 'Copy link', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.5 1.5"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.5-1.5"/></svg>' },
+  tumblr: { label: 'Tumblr', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14.563 24c-5.093 0-7.031-3.756-7.031-6.411V9.747H5.116V6.648c3.63-1.313 4.512-4.596 4.71-6.469C9.84.051 9.941 0 9.999 0h3.517v6.114h4.801v3.633h-4.82v7.47c.016 1.001.375 2.371 2.207 2.371h.09c.631-.02 1.486-.205 1.936-.419l1.156 3.425c-.436.636-2.4 1.374-4.156 1.404h-.178l.011.002z"/></svg>' },
   copytext: { label: 'Copy text', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>' },
   save: { label: 'Save image', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 18.5h14"/></svg>' },
 };
@@ -499,6 +500,19 @@ function shareJob(kind, arg, btn) {
     const d = (window.albumDraft && albumDraft(album)) || {};
     return shareJobReview(album, { rating: d.rating || 0, text: d.text || '', songs: d.songs || [] });
   }
+  if (kind === 'album') {
+    /* the album page's Share (12-01): the album as it stands — overall score,
+       top songs — whatever you've rated; the DM / story payload still carries yours */
+    const arch = window.ARCHIVE || [];
+    const scr = btn && btn.closest && btn.closest('.s-home-v3');
+    const album = (arg && arch.find(a => a.album === arg)) || (window.shellAlbum ? shellAlbum(scr) : null);
+    if (!album) return null;
+    const d = (window.albumDraft && albumDraft(album)) || {};
+    const job = shareJobReview(album, { rating: d.rating || 0, text: d.text || '', songs: d.songs || [] });
+    job.build = () => scAlbumSpec(album).then(buildStoryCard);
+    job.title = 'Share album';
+    return job;
+  }
   if (kind === 'rev') {
     // The review page's own card: the REVIEW as it looks there (photo, name,
     // score, the words), not the bento — see buildReviewCard.
@@ -507,9 +521,23 @@ function shareJob(kind, arg, btn) {
     const P = window.PROFILE || {};
     const handle = R.handle || (R.mine ? (P.handle || 'you') : shareSlug(R.name).replace(/-/g, '_'));
     const job = shareJobReview(R.album, { rating: R.rating || 0, text: R.text || '', songs: [], by: R.mine ? '' : handle });
-    job.build = () => buildReviewCard(R, handle);
+    job.build = () => scReviewSpec(R.album, R.mine ? { rating: R.rating || 0, text: R.text || '' }
+      : { rating: R.rating || 0, text: R.text || '', by: handle, face: R.face || R.pic || '' }).then(buildStoryCard);   // the story card (12-01)
+    job.bg = R.album.image;
     if (!R.mine) job.title = 'Share ' + R.name + "'s review";
     return job;
+  }
+  if (kind === 'artist') {
+    const name = arg;
+    if (!name) return null;
+    const rec = (window.ARCHIVE || []).find(a => a.artist === name) || {};
+    const image = (window.ARTIST_IMG && ARTIST_IMG[name]) || rec.image || '';
+    return {
+      dm: { artist: { name, image, artistId: rec.artistId || 0 } },
+      title: 'Share artist', sub: name,
+      build: () => buildStoryCard(scArtistSpec(name, image)), bg: image,   // the story card (12-01)
+      text: name + ' on Spindeck', url: shareLink('artist', name), file: 'spindeck-artist-' + shareSlug(name) + '.png',
+    };
   }
   if (kind === 'playlist') {
     const pl = (typeof plLists === 'function' ? plLists() : []).find(l => l.name === arg || l.key === arg);
@@ -540,9 +568,19 @@ function shareJobReview(album, review) {
   const who = review.by || P.handle || 'you';                 // whose review this is
   const r = review.rating ? review.rating.toFixed(1).replace(/\.0$/, '') + '/5 ' + shareStars(review.rating) : '';
   const quote = (review.text || '').trim() ? '“' + review.text.trim() + '” — ' : '';
+  /* SEND TO A FRIEND (csharpdeveloper, Eric 11-30): what a DM carries — the
+     album card, YOUR rating if you've rated it, your words if this is your
+     review, or the other person's review when you're passing theirs on. */
+  const mineD = (window.albumDraft && albumDraft(album)) || {};
+  const dm = { album: { title: album.album, artist: album.artist, image: album.image, year: album.year || 0,
+    deezerId: album.deezerId || 0, artistId: album.artistId || 0,
+    mine: review.by ? (mineD.rating || 0) : (review.rating || mineD.rating || 0),
+    text: review.by ? '' : (review.text || '').trim().slice(0, 280),
+    review: review.by ? { by: review.by, rating: review.rating || 0, text: (review.text || '').trim().slice(0, 280) } : null } };
   return {
+    dm,
     title: 'Share your review', sub: album.album + ' · ' + album.artist,
-    build: () => buildShareCard(album, review),
+    build: () => scReviewSpec(album, review).then(buildStoryCard), bg: album.image,   // the story card (12-01)
     text: quote + (r ? r + ' for ' : 'On ') + album.album + ' by ' + album.artist + ' · @' + who + ' on Spindeck',
     url: shareLink('review', who + '/' + album.album), file: shareFilename(album),
   };
@@ -559,7 +597,7 @@ window.sdShare = function (btn) {
    foot — on the album's wallpaper. What you see on the review page is what
    goes out. */
 async function buildReviewCard(R, handle) {
-  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
   const a = R.album || {};
   const { cv, g, img, gold } = await shBase(a.image);
   const P = window.PROFILE || {};
@@ -627,7 +665,7 @@ async function shBase(imgSrc) {
 /* Playlist: the cover big and square, the name under it, then the first
    tracks as a typographic list — the playlist card's own hierarchy. */
 async function buildPlaylistCard(pl, tracks) {
-  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
   // A moving cover (mp4) cannot be drawn; fall back to the first track's art.
   const src = (typeof plIsVideo === 'function' && plIsVideo(pl.image)) ? (tracks[0] && tracks[0].image) : pl.image;
   const { cv, g, img, gold } = await shBase(src);
@@ -664,7 +702,7 @@ async function buildPlaylistCard(pl, tracks) {
    profile's own wheel, flattened onto a card — clockwise from the top, and
    the same five named in that order beneath. */
 async function buildFavsCard(P, favs) {
-  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'SUSE Mono', 'Courier New', monospace";
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
   const { cv, g, gold } = await shBase(favs[0] && favs[0].image);
   const CX = SHARE_W / 2, CY = 470, RING = 262, R = 104;
   const imgs = await Promise.all(favs.map(a => shLoadImage(a.image)));
@@ -704,32 +742,63 @@ async function buildFavsCard(P, favs) {
   shFooter(g, MAIN, MONO, gold);
   return cv;
 }
+/* Artist (csharpdeveloper, 11-30): the photo as a big circle on its own
+   wallpaper, the name under it, ARTIST · genre, the usual footer. */
+async function buildArtistCard(name, image, genre) {
+  const MAIN = "'DM Sans', system-ui, sans-serif", MONO = "'DM Sans', system-ui, sans-serif";
+  const { cv, g, img, gold } = await shBase(image);
+  const R = 300, CX = SHARE_W / 2, CY = 150 + R;
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
+  g.beginPath(); g.arc(CX, CY, R, 0, Math.PI * 2); g.fillStyle = '#222'; g.fill(); g.restore();
+  if (img) { g.save(); g.beginPath(); g.arc(CX, CY, R, 0, Math.PI * 2); g.clip(); shCover(g, img, CX - R, CY - R, R * 2, R * 2); g.restore(); }
+  let y = CY + R + 110;
+  g.textAlign = 'center';
+  g.font = '800 72px ' + MAIN; g.fillStyle = 'rgba(232,226,214,0.95)';
+  const nm = shWrap(g, name, 900, 2);
+  nm.forEach((ln, i) => g.fillText(ln, CX, y + i * 80));
+  y += nm.length * 80 + 6;
+  g.font = '400 26px ' + MONO; g.fillStyle = 'rgba(232,226,214,0.5)';
+  g.fillText(('ARTIST' + (genre ? '  ·  ' + genre : '')).toUpperCase(), CX, y);
+  g.textAlign = 'left';
+  shFooter(g, MAIN, MONO, gold);
+  return cv;
+}
+window.sdShareArtist = function (btn) {
+  const scr = btn && btn.closest('.s-home-v3');
+  const a = (scr && scr._album) || window.activeAlbum;
+  if (!a || !a.artist) return;
+  const job = shareJob('artist', a.artist, btn);
+  if (job) openShareSheet(btn, job);
+};
+
 /* ── the sheet ──────────────────────────────────────────────── */
+/* THE FULL-PAGE SHARE (12-01, Eric: "the exact same thing as the dm stories,
+   where it becomes a full page share"): the cover blurred behind everything,
+   a close button and "Share" up top, the Send to row (Your story + friends),
+   the story card big in the middle, then Instagram · X · Save image. Same ids
+   and classes the rest of this file drives (.sd-share-dm, .sd-share-preview
+   canvas, .sd-share-note, [data-app]). */
 function ensureShareSheet() {
   let ov = document.getElementById('sd-share');
-  if (ov) return ov;
+  if (ov && ov.classList.contains('sd-sp')) return ov;
+  if (ov) ov.remove();
   ov = document.createElement('div');
   ov.id = 'sd-share';
-  ov.className = 'sd-log-overlay sd-share-overlay';
-  const apps = ['ig', 'x', 'copytext'].map(k => `
-        <button class="sd-share-app" type="button" data-app="${k}">${SHARE_APPS[k].svg}<span>${SHARE_APPS[k].label}</span></button>`).join('');
-  /* The card, as large as the sheet allows, and the buttons at the bottom —
-     nothing else (2026-09-11: the title, the "share to / as text" labels and
-     the text block came out; the words are still what Copy text / Messages
-     send). The note is a toast OVER the card, so it costs no height. */
+  ov.className = 'sd-sp';
+  const app = (k, label) => `<button class="sd-sp-app" type="button" data-app="${k}"><span class="sd-sp-appic">${SHARE_APPS[k].svg}</span><span>${label}</span></button>`;
   ov.innerHTML = `
-    <div class="sd-log-sheet sd-share-sheet" role="dialog" aria-modal="true">
-      <div class="sd-log-grab"></div>
-      <button class="sd-log-x sd-share-x" aria-label="Close">✕</button>
-      <div class="sd-share-preview"><canvas></canvas><div class="sd-share-note"></div></div>
-      <div class="sd-share-apps">${apps}</div>
-      <button class="sd-share-app sd-share-app--save" type="button" data-app="save">${SHARE_APPS.save.svg}<span>Save image</span></button>
-    </div>`;
-  ov.addEventListener('click', e => { e.stopPropagation(); if (e.target === ov) closeShareSheet(); });
-  ov.querySelector('.sd-log-sheet').addEventListener('click', e => e.stopPropagation());
-  ov.querySelector('.sd-log-x').addEventListener('click', closeShareSheet);
+    <div class="sd-sp-bg"></div>
+    <header class="sd-sp-hd">
+      <button class="sd-sp-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <b class="sd-sp-title">Share</b><span class="sd-sp-sp"></span>
+    </header>
+    <div class="sd-share-dm"></div>
+    <div class="sd-share-preview"><canvas></canvas><div class="sd-share-note"></div></div>
+    <div class="sd-sp-apps">${app('ig', 'Instagram')}${app('tumblr', 'Tumblr')}${app('save', 'Save image')}</div>`;
+  ov.addEventListener('click', e => e.stopPropagation());
+  ov.querySelector('.sd-sp-x').addEventListener('click', closeShareSheet);
   ov.querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => shareAct(ov, b.dataset.app, b)));
-  if (typeof wireSheetGrab === 'function') wireSheetGrab(ov, '.sd-share-sheet', closeShareSheet);
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') closeShareSheet(); });
   return ov;
 }
 window.closeShareSheet = function () {
@@ -747,16 +816,20 @@ window.openShareSheet = async function (triggerEl, job, review) {
   const ov = ensureShareSheet();
   host.appendChild(ov);
   ov._job = job; ov._file = null;
+  const bgEl = ov.querySelector('.sd-sp-bg');
+  if (bgEl) bgEl.style.backgroundImage = job.bg ? `url("${String(job.bg).replace(/\/(\d+)x-/, '/250x250-').replace(/"/g, '%22')}")` : '';
+  const ttl = ov.querySelector('.sd-sp-title'); if (ttl) ttl.textContent = job.title || 'Share';
+  shareDmRow(ov, job);
   shareNote(ov, 'Building your card…', true);
   const shown = ov.querySelector('.sd-share-preview canvas');
   shown.getContext('2d').clearRect(0, 0, shown.width, shown.height);
-  ov.querySelector('.sd-log-sheet').scrollTop = 0;
   requestAnimationFrame(() => ov.classList.add('open'));
 
   const cv = await job.build();
   if (ov._job !== job) return;                    // another share opened meanwhile
   shown.width = cv.width; shown.height = cv.height;
   shown.getContext('2d').drawImage(cv, 0, 0);
+  shareFit(ov);
   /* The blob is made HERE, not on the tap. Safari drops the user gesture that
      navigator.share needs if you await anything first, so the tap has to find
      the file already waiting. */
@@ -768,6 +841,74 @@ window.openShareSheet = async function (triggerEl, job, review) {
   if (!ov._file) shareNote(ov, "Couldn't build the image — the cover blocked the canvas read. Text and links still work.", true);
   else shareNote(ov, '', false);
 };
+
+/* THE CARD'S SIZE, IN CODE (12-01): as large as the box between the Send to
+   row and the buttons allows, at the card's own ratio. CSS max-height on an
+   absolutely placed canvas inside a flex item resolved to nothing on the phone
+   (Eric: "way too small … doesn't show anything"), so it's measured. */
+function shareFit(ov) {
+  const box = ov && ov.querySelector('.sd-share-preview'), c = box && box.querySelector('canvas');
+  if (!box || !c || !c.width) return;
+  const W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) { requestAnimationFrame(() => shareFit(ov)); return; }
+  const k = Math.min(W / c.width, H / c.height);
+  c.style.width = Math.floor(c.width * k) + 'px';
+  c.style.height = Math.floor(c.height * k) + 'px';
+  if (!ov._fitRO && window.ResizeObserver) { ov._fitRO = new ResizeObserver(() => shareFit(ov)); ov._fitRO.observe(box); }
+}
+
+/* SEND TO FRIENDS (csharpdeveloper, Eric 11-30: "share internally on the app
+   to your friends thru the dm system"). A row of friends' faces at the top of
+   the sheet (dms.js's list); tap to pick one or more, an optional message box
+   and Send appear, and each pick gets the job's `dm` card in their thread. */
+function shareDmRow(ov, job) {
+  const box = ov.querySelector('.sd-share-dm');
+  const fs = (job && job.dm && typeof sdDmFriends === 'function') ? sdDmFriends() : [];
+  box.hidden = !fs.length;
+  if (!fs.length) { box.innerHTML = ''; return; }
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  /* STORIES (12-01): "Your story" leads the row; a passed-on review posts as a repost (stories.js sdStoryAdd) */
+  const P0 = window.PROFILE || {};
+  const story = typeof sdStoryAdd === 'function'
+    ? `<button class="sd-share-dm-face sd-share-dm-story" type="button"><span class="sd-share-dm-av" style="background-image:url('${esc(P0.pic || (typeof feedFace === 'function' ? feedFace('you') : ''))}')"><b>+</b></span><span>Your story</span></button>` : '';
+  box.innerHTML = `
+    <div class="sd-share-dm-hd">Send to</div>
+    <div class="sd-share-dm-faces">${story}${fs.map(f => `
+      <button class="sd-share-dm-face" type="button" data-u="${esc(f.user)}"><span class="sd-share-dm-av" style="background-image:url('${esc(f.face)}')"><i>✓</i></span><span>${esc(f.user)}</span></button>`).join('')}
+    </div>
+    <form class="sd-share-dm-go" hidden>
+      <input class="sd-share-dm-msg" type="text" placeholder="Add a message…" autocomplete="off" enterkeyhint="send">
+      <button class="sd-share-dm-send" type="submit">Send</button>
+    </form>`;
+  const form = box.querySelector('.sd-share-dm-go'), sendBtn = box.querySelector('.sd-share-dm-send');
+  const picked = () => [...box.querySelectorAll('.sd-share-dm-face.on')].map(b => b.dataset.u);
+  const sb = box.querySelector('.sd-share-dm-story');
+  if (sb) sb.addEventListener('click', () => {
+    if (sb.classList.contains('done')) return;
+    // the story's preview first (stories.js confirmPost): Post marks this done
+    sdStoryAdd(job.dm, ov.closest('.app-screen') || ov.parentNode, it => {
+      sb.classList.add('done'); sb.querySelector('b').textContent = '✓';
+      shareNote(ov, it.by ? 'Reposted to your story.' : 'Added to your story.');
+    });
+  });
+  box.querySelectorAll('.sd-share-dm-face:not(.sd-share-dm-story)').forEach(b => b.addEventListener('click', () => {
+    b.classList.toggle('on');
+    const n = picked().length;
+    form.hidden = !n;
+    sendBtn.textContent = n > 1 ? 'Send separately (' + n + ')' : 'Send';
+    if (typeof sdHaptic === 'function') try { sdHaptic(); } catch (e) {}
+  }));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const who = picked(); if (!who.length) return;
+    const note = box.querySelector('.sd-share-dm-msg').value.trim();
+    who.forEach(u => window.sdDmSend(u, job.dm, note));
+    box.querySelectorAll('.sd-share-dm-face.on').forEach(b => b.classList.remove('on'));
+    box.querySelector('.sd-share-dm-msg').value = '';
+    form.hidden = true;
+    shareNote(ov, 'Sent to ' + (who.length > 1 ? who.length + ' friends' : who[0]) + '.');
+  });
+}
 
 /* A toast over the card. `sticky` keeps it up (building, or a failure that
    the buttons need explaining); otherwise it shows for a beat and goes. */
@@ -788,6 +929,11 @@ function shareAct(ov, app, btn) {
   if (app === 'ig') {
     if (ov._file && navigator.canShare && navigator.canShare({ files: [ov._file] })) nav({ files: [ov._file], title: 'Spindeck', text: job.text });
     else shareNote(ov, ov._file ? 'Save the image below, then post it to Instagram.' : 'No image to share yet.');
+  } else if (app === 'tumblr') {
+    /* Tumblr (12-01, in X's place): the share tool takes a link + caption; the
+       picture goes up from Save image (a web page can't hand Tumblr a file) */
+    window.open('https://www.tumblr.com/widgets/share/tool?posttype=link&canonicalUrl=' + encodeURIComponent(job.url || SHARE_URL)
+      + '&title=' + encodeURIComponent(job.sub || 'Spindeck') + '&caption=' + encodeURIComponent(job.text || ''), '_blank', 'noopener');
   } else if (app === 'x') {
     window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(words), '_blank', 'noopener');
   } else if (app === 'sms') {
@@ -824,3 +970,286 @@ window.shareMyReview = function (btn, albumName) {
   const d = (window.albumDraft && albumDraft(album)) || {};
   openShareSheet(btn, shareJobReview(album, { rating: d.rating || 0, text: d.text || '', songs: d.songs || [] }));
 };
+
+/* ══ THE STORY CARD (csharpdeveloper, Eric 12-01: "make things match our
+   current aesthetic … the exact same thing as the dm stories, where it becomes
+   a full page share … styled like we do it now with rating and album, and if u
+   just share directly from the album or artist page it just shows the overall
+   ratings and for artist it shows several albums … the spindeck logo in the
+   lower right, the full one"). A 1080×1920 (9:16, an Instagram story) picture
+   of the DM story (stories.js): blurred cover, who shared it, big score +
+   discs, the CD, title / artist, the review on a feathered dark backing, then
+   the song reviews (or an artist's albums), the belt logo + wordmark lower
+   right. The content block is laid out first and shrunk to fit (CD, then
+   review lines, then rows), then centred in the space between header and logo.
+
+   spec = { kind: 'album' | 'artist', image, title, artist, year,
+            who: { name, face, sub }, rating, avg, avgLine, text,
+            rows: [{ n, title, rating, image?, sub? }], rowsLabel } */
+const SC_W = 1080, SC_H = 1920;
+const SC_MAIN = "'DM Sans', system-ui, sans-serif";
+function scWallpaper(g, img, accent) {
+  g.fillStyle = '#0d0d12'; g.fillRect(0, 0, SC_W, SC_H);
+  if (img) {
+    const small = document.createElement('canvas');
+    small.width = 36; small.height = 64;
+    const sg = small.getContext('2d'); sg.imageSmoothingQuality = 'high';
+    shCover(sg, img, 0, 0, 36, 64);
+    g.save(); g.imageSmoothingQuality = 'high'; g.globalAlpha = 0.55;
+    try { g.filter = 'blur(40px)'; } catch (e) {}
+    const o = 0.15;
+    g.drawImage(small, -SC_W * o, -SC_H * o, SC_W * (1 + 2 * o), SC_H * (1 + 2 * o));
+    g.restore();
+  }
+  if (accent) {                                   // the story's colour glow behind the CD
+    const r = g.createRadialGradient(SC_W / 2, SC_H * 0.36, 0, SC_W / 2, SC_H * 0.36, SC_W * 0.9);
+    r.addColorStop(0, accent); r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.save(); g.globalAlpha = 0.35; g.fillStyle = r; g.fillRect(0, 0, SC_W, SC_H); g.restore();
+  }
+  const ramp = g.createLinearGradient(0, 0, 0, SC_H);
+  ramp.addColorStop(0, 'rgba(10,10,14,0.45)'); ramp.addColorStop(0.5, 'rgba(10,10,14,0.30)'); ramp.addColorStop(1, 'rgba(10,10,14,0.80)');
+  g.fillStyle = ramp; g.fillRect(0, 0, SC_W, SC_H);
+}
+/* a soft dark backing: the shadow of a rect drawn off-canvas — feathered on
+   every engine (ctx.filter isn't everywhere) */
+function scFeather(g, x, y, w, h, a) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,' + a + ')'; g.shadowBlur = 34; g.shadowOffsetX = 4000;
+  g.fillStyle = '#000'; g.fillRect(x - 4000 + 14, y + 10, w - 28, h - 20);
+  g.restore();
+}
+function scDiscs(g, cx, cy, r, step, val, gold, empty, hole) {
+  let x = cx - step * 2;
+  for (let i = 0; i < 5; i++) { shVinyl(g, x, cy, r, gold, empty, hole, val - i); x += step; }
+}
+function scEllipsis(g, t, w) {
+  t = String(t || '');
+  if (g.measureText(t).width <= w) return t;
+  while (t.length && g.measureText(t + '…').width > w) t = t.slice(0, -1);
+  return t + '…';
+}
+async function buildStoryCard(spec) {
+  try { await Promise.all(['800 60px', '700 40px', '400 38px'].map(f => document.fonts.load(f + " 'DM Sans'"))); } catch (e) {}
+  const cv = document.createElement('canvas'); cv.width = SC_W; cv.height = SC_H;
+  const g = cv.getContext('2d');
+  const [img, face, word] = await Promise.all([
+    spec.image ? shLoadImage(spec.image) : null,
+    spec.who && spec.who.face ? shLoadImage(spec.who.face) : null,
+    shLoadImage('images/spindeck-wordmark-white.png')]);
+  const rowImgs = await Promise.all((spec.rows || []).slice(0, 5).map(r => r.image ? shLoadImage(r.image) : null));
+  let cols = {};
+  try { cols = (spec.image && (await computeAlbumColors(spec.image))) || {}; } catch (e) {}
+  const GOLD = '#e8a83c', INK = '#f3eee6', DIM = 'rgba(243,238,230,0.62)', EMPTY = 'rgba(255,255,255,0.26)', HOLE = '#1a1a20';
+  scWallpaper(g, img, cols.box1color);
+  const M = 80;
+
+  // ── who shared it (top left): face, name, what they did
+  if (spec.who) {
+    const FY = 104, FR = 44;
+    g.save(); g.beginPath(); g.arc(M + FR, FY + FR, FR, 0, Math.PI * 2); g.clip();
+    g.fillStyle = '#2a2a2e'; g.fillRect(M, FY, FR * 2, FR * 2);
+    if (face) shCover(g, face, M, FY, FR * 2, FR * 2);
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(M + FR, FY + FR, FR + 1.5, 0, Math.PI * 2); g.stroke();
+    g.textAlign = 'left'; g.fillStyle = INK; g.font = '700 40px ' + SC_MAIN;
+    g.fillText(scEllipsis(g, spec.who.name, 700), M + FR * 2 + 26, FY + 40);
+    g.fillStyle = DIM; g.font = '400 30px ' + SC_MAIN;
+    g.fillText(scEllipsis(g, spec.who.sub || '', 700), M + FR * 2 + 26, FY + 82);
+  }
+
+  // ── measure the content block, shrinking until it fits
+  const TOP = 250, BOT = SC_H - 190, AVAIL = BOT - TOP, TW = SC_W - M * 2;
+  const isA = spec.kind === 'artist';
+  g.font = '700 62px ' + SC_MAIN;
+  const titleLines = shWrap(g, spec.title, TW, 2);
+  const allText = (spec.text || '').trim();
+  let revMax = 7, rowMax = Math.min(5, (spec.rows || []).length), S = 560;
+  const ROW_H = isA ? 96 : 66;
+  const layout = () => {
+    g.font = '400 38px ' + SC_MAIN;
+    const rev = allText ? shWrap(g, allText, TW - 64, revMax) : [];
+    const h = { score: 236, cd: S, title: 30 + titleLines.length * 72 + 54, rev: rev.length ? 40 + rev.length * 54 + 48 : 0,
+      rows: rowMax ? 44 + 52 + rowMax * ROW_H : 0 };
+    return { rev, h, total: h.score + h.cd + h.title + h.rev + h.rows };
+  };
+  let L = layout();
+  while (L.total > AVAIL && S > 340) { S -= 20; L = layout(); }
+  while (L.total > AVAIL && revMax > 3) { revMax--; L = layout(); }
+  while (L.total > AVAIL && rowMax > 2) { rowMax--; L = layout(); }
+  let y = TOP + Math.max(0, (AVAIL - L.total) / 2);
+  const CX = SC_W / 2;
+
+  // ── the score: big number + its line, discs under (the story's block)
+  const mine = spec.rating > 0, val = mine ? spec.rating : (spec.avg || 0);
+  g.font = '800 156px ' + SC_MAIN;
+  const num = val ? val.toFixed(1) : '–', nw = g.measureText(num).width;
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
+  const l1 = mine ? '@' + spec.who.name : (isA ? T('Artist') : T('Average'));
+  const l2 = mine ? (spec.avg ? T('avg', 'avg') + ' ' + spec.avg.toFixed(1) : T('rating', 'rating')) : (spec.avgLine || '');
+  g.font = '700 34px ' + SC_MAIN; const w1 = g.measureText(l1).width;
+  g.font = '400 28px ' + SC_MAIN; const w2 = g.measureText(l2).width;
+  const sw = Math.min(380, Math.max(w1, w2)), gx = CX - (nw + 24 + sw) / 2, base = y + 130;
+  g.textAlign = 'left';
+  g.font = '800 156px ' + SC_MAIN; g.fillStyle = mine ? GOLD : INK; g.fillText(num, gx, base);
+  g.font = '700 34px ' + SC_MAIN; g.fillStyle = INK; g.fillText(scEllipsis(g, l1, 380), gx + nw + 24, base - 40);
+  g.font = '400 28px ' + SC_MAIN; g.fillStyle = DIM; g.fillText(scEllipsis(g, l2, 380), gx + nw + 24, base);
+  scDiscs(g, CX, base + 62, 24, 60, val, mine ? GOLD : INK, EMPTY, HOLE);
+  y += L.h.score;
+
+  // ── the CD (an artist: their round photo)
+  const cy = y + S / 2;
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 60; g.shadowOffsetY = 26;
+  g.beginPath(); g.arc(CX, cy, S / 2, 0, Math.PI * 2); g.fillStyle = '#17171b'; g.fill(); g.restore();
+  if (img) { g.save(); g.beginPath(); g.arc(CX, cy, S / 2, 0, Math.PI * 2); g.clip(); shCover(g, img, CX - S / 2, cy - S / 2, S, S); g.restore(); }
+  g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 3;
+  g.beginPath(); g.arc(CX, cy, S / 2 - 1.5, 0, Math.PI * 2); g.stroke();
+  if (!isA) {
+    if (g.createConicGradient) {                  // the CD's sheen
+      const sheen = g.createConicGradient(0.5, CX, cy);
+      [[0, 0], [0.08, 0], [0.13, 0.2], [0.2, 0], [0.5, 0], [0.58, 0.14], [0.66, 0], [1, 0]].forEach(([s, a]) => sheen.addColorStop(s, 'rgba(255,255,255,' + a + ')'));
+      g.save(); g.globalCompositeOperation = 'screen'; g.beginPath(); g.arc(CX, cy, S / 2, 0, Math.PI * 2); g.fillStyle = sheen; g.fill(); g.restore();
+    }
+    const hr = S * 0.11;
+    g.fillStyle = 'rgba(220,220,230,0.45)'; g.beginPath(); g.arc(CX, cy, hr, 0, Math.PI * 2); g.fill();
+    g.fillStyle = HOLE; g.beginPath(); g.arc(CX, cy, hr * 0.38, 0, Math.PI * 2); g.fill();
+  }
+  y += S;
+
+  // ── title, artist · year
+  g.textAlign = 'center';
+  y += 30;
+  g.font = '700 62px ' + SC_MAIN; g.fillStyle = INK;
+  titleLines.forEach(t => { y += 72; g.fillText(t, CX, y - 14); });
+  g.font = '400 38px ' + SC_MAIN; g.fillStyle = DIM;
+  y += 50; g.fillText(scEllipsis(g, isA ? T('Artist') : (spec.artist || '') + (spec.year ? '  ·  ' + spec.year : ''), TW), CX, y - 6);
+  y += 4;
+
+  // ── the review, on a feathered backing
+  if (L.rev.length) {
+    y += 40;
+    const bh = L.rev.length * 54 + 48;
+    scFeather(g, M - 10, y, TW + 20, bh, 0.5);
+    g.textAlign = 'left'; g.font = '400 38px ' + SC_MAIN; g.fillStyle = INK;
+    L.rev.forEach((t, i) => g.fillText(t, M + 22, y + 24 + 40 + i * 54));
+    y += bh;
+  }
+
+  // ── song reviews / top songs / albums
+  if (rowMax) {
+    y += 44;
+    g.textAlign = 'left'; g.font = '700 26px ' + SC_MAIN; g.fillStyle = DIM;
+    try { g.letterSpacing = '3px'; } catch (e) {}
+    g.fillText(T(spec.rowsLabel || 'Songs').toUpperCase(), M, y + 30);
+    try { g.letterSpacing = '0px'; } catch (e) {}
+    y += 52;
+    spec.rows.slice(0, rowMax).forEach((r, i) => {
+      const mid = y + ROW_H / 2;
+      let x = M;
+      if (isA) {
+        const T = 76;
+        g.save(); shRoundRect(g, x, mid - T / 2, T, T, 10); g.clip(); g.fillStyle = '#2a2a2e'; g.fillRect(x, mid - T / 2, T, T);
+        if (rowImgs[i]) shCover(g, rowImgs[i], x, mid - T / 2, T, T);
+        g.restore();
+        x += T + 24;
+      } else {
+        g.textAlign = 'left'; g.font = '400 30px ' + SC_MAIN; g.fillStyle = DIM; g.fillText(String(r.n || i + 1), x, mid + 11);
+        x += 56;
+      }
+      const discW = 26 * 4 + 22, rx = SC_W - M - discW;
+      g.font = '800 32px ' + SC_MAIN; g.fillStyle = GOLD; g.textAlign = 'right';
+      g.fillText((+r.rating || 0).toFixed(1), rx - 22, mid + 11);
+      g.textAlign = 'left';
+      const tw = rx - 22 - 80 - x;
+      if (isA && r.sub) {
+        g.font = '700 32px ' + SC_MAIN; g.fillStyle = INK; g.fillText(scEllipsis(g, r.title, tw), x, mid - 4);
+        g.font = '400 26px ' + SC_MAIN; g.fillStyle = DIM; g.fillText(scEllipsis(g, r.sub, tw), x, mid + 30);
+      } else {
+        g.font = (isA ? '700' : '400') + ' 32px ' + SC_MAIN; g.fillStyle = INK; g.fillText(scEllipsis(g, r.title, tw), x, mid + 11);
+      }
+      let dx = rx + 11;
+      for (let k = 0; k < 5; k++) { shVinyl(g, dx, mid, 11, GOLD, EMPTY, HOLE, (+r.rating || 0) - k); dx += 26; }
+      y += ROW_H;
+    });
+  }
+
+  // ── the full logo, lower right: the INTRO's belt-drive mark (12-01, Eric: "the
+  //    one we use for the transition animation") — belt, record, its centre,
+  //    motor, stroked like .sd-intro-draw (26 in its -20 -20 1140 1005 box) — + wordmark
+  const LH = 66, WH = 32, LB = SC_H - 92;
+  let lx = SC_W - M;
+  g.save(); g.globalAlpha = 0.92;
+  if (word) { const ww = word.width * (WH / word.height); g.drawImage(word, lx - ww, LB - WH / 2, ww, WH); lx -= ww + 20; }
+  g.restore();
+  const k = LH / 1005, LW = 1140 * k;
+  g.save();
+  g.translate(lx - LW, LB - LH / 2); g.scale(k, k); g.translate(20, 20);
+  g.strokeStyle = 'rgba(243,238,230,0.92)'; g.lineWidth = 34; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (typeof SD_INTRO_BELT === 'string' && typeof Path2D === 'function') g.stroke(new Path2D(SD_INTRO_BELT));
+  [[480.68, 479.79, 409.75], [480.68, 479.79, 41.85], [969.17, 833.22, 79.7]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); });
+  g.restore();
+  return cv;
+}
+
+/* ── the specs each kind of share gets ── */
+function scTracks(album, ms) {
+  if (typeof window.sdDzTracks !== 'function' || !album) return Promise.resolve(null);
+  return Promise.race([window.sdDzTracks(album).catch(() => null), new Promise(r => setTimeout(() => r(null), ms || 2500))]);
+}
+function scMySongs(album) {
+  let all = {}; try { all = logDrafts(); } catch (e) {}
+  const m = new Map();
+  const alb = all['album::' + album.album + '::' + (album.artist || '')];
+  ((alb && alb.songs) || []).forEach(s => { if (s && s.title && +s.rating > 0) m.set(s.title, +s.rating); });
+  const tail = '::' + album.album;
+  Object.keys(all).forEach(k => { if (k.startsWith('song::') && k.endsWith(tail) && +all[k].rating > 0) m.set(k.slice(6, -tail.length), +all[k].rating); });
+  return [...m].map(([title, rating]) => ({ title, rating }));
+}
+const scK = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n || 0);
+function scYou() { const P = window.PROFILE || {}; return { name: P.handle || 'you', face: P.pic || (typeof feedFace === 'function' ? feedFace('you') : '') }; }
+// a review: yours (with your song ratings) or someone else's (`by`)
+async function scReviewSpec(album, review) {
+  if (!(review.rating > 0) && !(review.text || '').trim()) return scAlbumSpec(album);
+  const you = scYou(), by = review.by;
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
+  const did = (review.text || '').trim() ? T('reviewed') : T('rated');
+  const who = by ? { name: by, face: review.face || (typeof feedFace === 'function' ? feedFace(by) : ''), sub: did + ' · ' + T('shared by', 'shared by') + ' @' + you.name }
+                 : { name: you.name, face: you.face, sub: did };
+  let rows = [];
+  if (!by) {
+    const mine = scMySongs(album);
+    if (mine.length) {
+      const list = await scTracks(album, 2000);
+      const pos = new Map((list || []).map(t => [t.title, t.pos]));
+      rows = mine.map(s => ({ n: pos.get(s.title) || '·', title: s.title, rating: s.rating }))
+        .sort((a, b) => (+a.n || 99) - (+b.n || 99));
+    }
+  }
+  return { kind: 'album', image: album.image, title: album.album, artist: album.artist, year: album.year, who,
+    rating: +review.rating || 0, avg: +album.rating || 0, text: review.text || '', rows, rowsLabel: 'Song reviews' };
+}
+// the album as it stands: the overall score and its top songs
+const scKo = n => n >= 1e4 ? (n / 1e4).toFixed(n < 1e5 ? 1 : 0).replace(/\.0$/, '') + '만' : Math.round(n).toLocaleString('ko-KR');
+async function scAlbumSpec(album) {
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
+  const list = await scTracks(album, 2500);
+  const agg = typeof songsFor === 'function' ? songsFor(album) : [];
+  const rows = (list || []).slice().sort((a, b) => (b.rank || 0) - (a.rank || 0)).slice(0, 5)
+    .map(t => ({ n: t.pos, title: t.title, rating: (agg[t.n] || {}).rating || 4 }));
+  const you = scYou();
+  return { kind: 'album', image: album.image, title: album.album, artist: album.artist, year: album.year,
+    who: { name: you.name, face: you.face, sub: T('shared an album') }, rating: 0, avg: +album.rating || 0,
+    avgLine: album.reviewCount ? ((window.sdLang && sdLang.get() === 'ko') ? '평가 ' + scKo(album.reviewCount) + '개' : scK(album.reviewCount) + ' ratings') : T('community'), rows, rowsLabel: 'Top songs' };
+}
+// an artist: the average of their albums, several of them listed
+function scArtistSpec(name, image) {
+  const T = (window.sdT || ((k, e) => e != null ? e : k));
+  const albs = (window.ARCHIVE || []).filter(a => a.artist === name);
+  const rated = albs.filter(a => +a.rating > 0);
+  const avg = rated.length ? rated.reduce((s, a) => s + +a.rating, 0) / rated.length : 0;
+  const you = scYou();
+  return { kind: 'artist', image, title: name, who: { name: you.name, face: you.face, sub: T('shared an artist') },
+    rating: 0, avg, avgLine: (window.sdLang && sdLang.get() === 'ko') ? '앨범 ' + albs.length + '개' : albs.length + ' album' + (albs.length === 1 ? '' : 's'),
+    rows: albs.slice().sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0)).slice(0, 5)
+      .map(a => ({ title: a.album, sub: String(a.year || ''), rating: +a.rating || 0, image: a.image })), rowsLabel: 'Albums' };
+}

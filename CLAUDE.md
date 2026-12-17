@@ -1,14 +1,15 @@
 # Spindeck — Music Review App Mockup
 
-> ## 📦 THIS IS **csharpversioncontrol** — THE FROZEN HAND-OFF COPY (2026-11-23)
-> An exact copy of `~/csharpdeveloper` as of 2026-11-23 (every change from
-> that day included), made for Eric's programmer friend to build out. It does
-> NOT follow later updates: new work goes into csharpdeveloper / csharpuser,
-> never here, unless Eric asks. Only difference from the source: localStorage
-> keys are prefixed `sdvc:` (shim at the top of index.html) instead of
-> `sddev:`. Plain HTML/CSS/JS, no build step — serve the folder (e.g. VS Code
-> Live Server, or `python -m http.server`) and open `index.html`. Everything
-> below is csharpdeveloper's notes, still accurate.
+> ## 📦 THIS IS **csharpversioncontrol** — THE HAND-OFF COPY (made 2026-11-23, refreshed 2026-12-17)
+> A copy of `~/csharpdeveloper`, made for Eric's programmer friend to build out.
+> Refreshed on 2026-12-17 to csharpdeveloper at 17bf59b (Import tab, profile
+> Import music / empty-slot pluses, and everything since 11-23). It does NOT
+> follow later updates on its own: new work goes into csharpdeveloper, and is
+> brought here only when Eric asks. Only difference from the source:
+> localStorage keys are prefixed `sdvc:` (shim at the top of index.html)
+> instead of `sddev:`. Plain HTML/CSS/JS, no build step — serve the folder
+> (e.g. VS Code Live Server, or `python -m http.server`) and open
+> `index.html`. Everything below is csharpdeveloper's notes, still accurate.
 
 > ## 🧪 THIS IS **csharpdeveloper** — THE DEVELOPER TESTING COPY (2026-11-09 → )
 > A copy of `~/csharpuser` at 62441ce (0.20, incl. Trending: Swipe / Comments /
@@ -53,6 +54,450 @@
 > repeated item holding 2+ texts (credit row, song row). Ordered top-to-bottom
 > by `pageY`; the Figma specimen in this view is laid out page → component →
 > part. Sweep also opens the album page and the artist page.
+
+> **ARTIST PROMOS IN SWIPE (2026-12-10, experimental)** — `promos.js` + `promos.css`
+> (load before doomscroll.js). The website portal's five marketing themes
+> (spindeck_website_proto web/themes.js: twenty one pilots Paper Wings, The Marías
+> agua lenta, Nina Jirachi HEARTWARE, Aerosmith Night Train to Boston, Burial
+> sodium; all MOCK releases) rebuilt as full-screen phone cards. Off by default;
+> the **Artist promos** switch on Swipe's Genres page (`sdDoomPromos`,
+> `sd-doom-promos`). `sprinkle()` (doomscroll.js) puts one after every 4th album
+> card, only ahead of the card on screen; a shuffled bag (`SDPromo.pick`) never
+> repeats back to back. A promo at 60% (DS.obs) → `promoOn`: album audio paused,
+> fixed CD + seek strip hidden (`.ds-on-promo`), `DS.active = -2` so any album
+> card takes over again. Cards are `touch-action: pan-y`: vertical swipes always
+> scroll (skip), only taps and SIDEWAYS drags reach the card (`sideways()`).
+> Canvases run only while visible (one rAF loop, `live`). Photos / previews from
+> Deezer (`dz`); images/mk/aero-logo.png + burial-mark.png are Eric's downloads
+> (demo only — swap before public). First round; Eric will make them cooler.
+> ROUND 2 (12-10, Eric: "u didnt even try and port over the effects"): promos.js
+> is now a PORT of the portal's themes.js code (wings + drum/mic flight + idle,
+> WATER pond + Hydra + plants + weather, NINA dither/mycelium/heart/terminal +
+> GAME, CLOTH tearable paper + rope lanyard + pass, BURIAL view shader under
+> raindrop-fx + LISTEN rain/crackle) and promos.css the desk.css theme block,
+> refitted into one phone card. Each module is a FACTORY per card, BUILT when it
+> nears the screen and TORN DOWN (WebGL contexts lost) when it leaves. The
+> desktop's SCROLL = a sideways drag here (`ctx.prog` 0–1 kept, `ctx.sv`
+> velocity incl. the swipe in/out; written as --sp / --sv on the card). Only
+> the pass and the rhythm game's canvas are touch-action: none. Vendored:
+> vendor/hydra-synth.js (AGPL-3.0) + vendor/raindrop-fx.js (MIT) with licences,
+> images/mk/aero-paper.jpg (CC0) + aero-logo-ink.png, fonts/bookish-2.otf
+> (Eric's font), Google fonts DM Mono / Saira Stencil One / Barlow Condensed.
+> ROUND 3 = START OVER (12-10, Eric: "these are pretty bad, start from scratch"):
+> promos.js/.css are now ONE promo ('aero') = a beige (#e9dcc0) card with only the
+> Aerosmith ink logo centred, no tag / hint / entry animation, to be built up
+> piece by piece with Eric. Rounds 1–2 are parked unloaded in promos-old/ (the
+> vendored hydra / raindrop-fx / fonts / paper are unused for now). Back up from
+> a promo to the same album = no spin-in, the song resumes (`DS.lastAlbum`).
+> THE CD OPENS INTO THE PROMO (`promoVeil`, doomscroll.js, Eric's pick): driven by
+> the scroll position (k = how far the promo is on screen), `.ds-veil` (a copy of
+> the promo's face, over the feed, under the CD) is clipped to a circle at the
+> CD's centre: CD size → the farthest corner (smoothstep from k .12), the CD fades
+> into it (k .03–.2) swelling 8%, the logo fades up (k .62–.95). While swiping, the
+> promo card wears its neighbour album's colours and hides its face; fully on
+> screen it gets `.is-on` (face shown, veil hidden) so interactive bits can live
+> in the card. Reverses with the finger; leaving downward closes onto the next CD.
+> ROUND 3 of the circle (12-10): TRIGGERED, not scrubbed — past k .5 `.ds-veil.open`
+> plays it as CSS transitions (transform / opacity only, compositor) and under k .35
+> plays it closed; landed = `.is-on`, then the card just scrolls away (`VG.landed`).
+> ROUND 4 (12-10): THE TEARABLE POSTER (promos.js, from promos-old CLOTH +
+> printPhone): `poster(W,H)` paints paper + print once into a canvas; the veil's
+> face is that canvas (`SDPromo.face`), the card is a WebGL verlet cloth with the
+> same texture (SP 24, no MSAA), built 2 screens ahead / freed 2 behind
+> (IntersectionObserver in `observe`). Sideways drag rips, vertical scrolls.
+> Under the paper `.ae-under`: Deezer photo, titles, PRE-SAVE (mock toggle); taps
+> go through holes (`covered()` → `tapThrough`). Saira Stencil One is loaded.
+> 12-11 (Eric: the sideways rip "isnt great", the squares showed): mesh SP 9 (was
+> 24), MSAA on, and TAP TO TEAR instead of the rip — a tap (release, no movement) tears a
+> ragged ring-shaped hole (3 sine harmonics + per-point jitter, r 38–60) that opens
+> over ~1/4 s, the inside falls away; NO HOLD (Eric: keep hold for something else); torn edges get a light
+> fibre rim (vertex attr `e`). Eric: press is the way for these interactions;
+> horizontal swipes only for something explicitly horizontal and easy to locate.
+> ROUND 6 (12-11, Eric: "higher fidelity … just do holes … bring back the cloth sim,
+> more cloth like without lagging … tour dates on the cloth … a press icon"): CLOTH is a
+> 3D verlet sheet (SP 12, edges pinned, stretch-only links with 1.2% slack, shear
+> links), a rolling breeze in DEPTH, lit by per-vertex normals + mild perspective;
+> runs only while `.is-on`, flat again when it leaves (matches the circle). HOLES are
+> a MASK texture in the cloth's UV space (ragged 72-point polygons + a fibre rim,
+> opening ~1/4 s), not mesh cuts; a tap also dents the cloth (ripple). The print has
+> the NIGHT TRAIN TOUR '27 dates (MOCK) on an 844-tall frame scaled to fit; the
+> hint is `.ae-hint` (Material touch_app icon + rings), hidden after the first tap.
+> ROUND 7 (12-11, Eric: "the cloth isnt dropping … i really like the sim we have on the
+> website"): CLOTH is the website's themes.js sim again (2D verlet, glued paste, pinned
+> edge, gravity .32, snap at 1.6×, SP 10) — round 6's 3D breeze is gone. A tap = a
+> ragged hole whose piece FALLS: triangles crossing the ragged line are DUPLICATED
+> (paper copy + piece copy, with copied points across the line, `dupP` / `dupQ`), the
+> vertex attr `sd` (side) + the UV mask trim each copy to its side, so the edge is
+> crisp; a band round the hole unglues and 1–2 short rips run out (flaps). ⚠ The
+> website's peel-spread threshold (1.03) peeled the WHOLE phone poster from one hole
+> under gravity (headless test); PEEL = 1.25 keeps it local (4 holes → ~590 points
+> loose, settles and sleeps in ~5s, ~0.8ms/frame in node).
+> ROUND 8 (12-11, Eric: "higher fidelity … the holes are a bit cheesy"): mesh SP 7 (4
+> constraint passes), mask ×1.6; a hole is `tearShape` — 7–11 corners on an off-axis
+> ellipse joined by straight-ish runs with a ~3px zigzag (no sine blob, no spikes),
+> `inPoly` for inside tests, a thin stroked fibre edge (lighten ×0.5), 1–2 cracks out
+> of a corner. Links with both ends glued/pinned are skipped before any math (most
+> of the sheet): 4 holes ≈ 0.65–1ms/frame in node, peel stays local (~760 of 6.7k).
+> FOUR PROMOS (12-11): promos.js `MODS` = { aero, burial, illenium, foo }, each
+> `{ html, face(W,H), mount(pr, m) }` (m.stops = teardown; `whileOn` runs a loop only
+> while `.is-on`; `painted()` caches a face canvas per promo + size, which is both the
+> circle's face and the GL texture). `pick()` = shuffled bag, no repeats back to back.
+> Shared: `.pm-hint` (press icon, hidden on `.pm-tapped`), `.pm-ready`, `.pm-presave`,
+> `.pm-mock`. BURIAL = website themes.js view shader (light grid scaled by uniform Z)
+> + raindrop-fx; ⚠ raindrop-fx is in CANVAS px — the first phone port sized the glass in
+> CSS px (1/3 res on a 3× phone = mush); now device px (≤2×) with drop sizes + gravity
+> × the same factor; paused off screen. ILLENIUM "SKYFIRE" (MOCK): tap lights the paper
+> — IL_FS burn front (fbm-ragged, scorch → char → ember line), sparks canvas, then the
+> release under it with embers + GYRO parallax (`askGyro` inside the first tap; iOS
+> needs requestPermission from a tap). FOO FIGHTERS "DOWN TO THE WIRE" (MOCK): kick
+> drum face, 72² wave-equation membrane → FF_FS lights the skin by slope and bends the
+> print; tap = synthesized kick (`kick`), stage shake, quick taps = roll + light flash.
+> Fonts added: Michroma, Anton, Barlow Condensed (Google); Bookish (fonts/).
+> 12-11 later: the burn is SHARED (`burnPromo(cfg)`: BURN_FS with speed uniform BS =
+> [A, τ, L], r = A(1−e^(−age/τ)) + L·age; `.bp-burn/.bp-sparks/.bp-under`, `.bp-lit`,
+> `.bp-done`; `emberField`). FOO FIGHTERS is now a burning gig flyer (slower: τ 3.8 vs
+> Illenium's 1.7) over the band photo, centred logo + small album info + dates +
+> PRE-SAVE; logo = images/mk/foo-logo.png if Eric drops it in, else Anton text (the kick
+> drum is gone; git has it). ILLENIUM gets ENTER EXPERIENCE → `openRoom` (promos.js):
+> overlay `.ilx` on `.ds-root`, his preview via an analyser, then `import('./promo-room.js')`
+> — three.js r170 from jsDelivr; an infinity-mirror (Kusama) room: one 6×6×3.2 m cell +
+> MIRRORED copies (odd cells flipped, 0.8 per bounce) instead of reflection passes;
+> lanterns = ONE Points draw (~38.7k sprites, breathe + wave + music pulse); a
+> primitive DJ + booth merged to 7 meshes with a RIM shader, copies in the nearest 18
+> cells; gyroscope camera (DeviceOrientationControls maths, zeroed to face the DJ) +
+> drag. Node check: 145 draw calls, 96k tris.
+> ROUND 2 (12-11, Eric: no fire for Illenium, "more modern and simple" page; the room
+> "kinda ahhh" — wanted "a tiny room the size of your phone … a miniature DJ in your hand",
+> no infinity mirror, "realistic human models … PS2 assets"): ILLENIUM is a plain page
+> (photo, dusk wash, Michroma SKYFIRE, white ENTER EXPERIENCE pill, quiet pre-save; no
+> face — the circle opens onto dark). promo-room.js v2 = the SCREEN IS THE BOX'S
+> OPENING: room exactly 1 × H/W wide/tall, BD 1.7 deep, OFF-AXIS projection
+> (`setEye`: eye D=3 in front, frustum through the screen edges), gyro tilt moves the eye
+> (neutral re-centres over ~6s) + drag. Room: slat walls, concrete floor, LED wall
+> canvas (music ripple), booth with ILLENIUM front, two decks + mixer + laptop, key
+> SpotLight with PCF soft shadows, pink/teal points, beam + dust. DJ = three.js's
+> Michelle.glb (Mixamo, ~16k verts, textured) HOT-LINKED from jsDelivr gh (demo only —
+> swap/license before public), posed per frame from rest: spine lean, head nod, hip
+> sway, TWO-BONE IK arms (`reach`/`aim`) onto the decks / mixer, a hand up now and then.
+> She faces +Z, so her LEFT hand is on the viewer's RIGHT. Booth sized to her reach
+> (arms ≈ .29; node test: hands land on the decks). Needs the IMPORT MAP at the top of
+> index.html (three + three/addons/).
+> ROUND 3 (12-11, Eric: "lights more Illenium … that multi-tiered chandelier … a cartoon
+> character like gumby, nothing scary"): the Michelle model + IK are GONE (no downloaded
+> model, no licence question). The DJ is an ORIGINAL clay character built from primitives
+> (not Gumby — an existing character): lavender bean body + head with a curl, googly
+> eyes whose pupils follow the camera, smile, cheeks, teal headphones, NOODLE ARMS
+> (InstancedMesh beads along a quadratic Bézier, `noodle`) onto the decks / mixer,
+> squash-and-stretch on the beat, blinks, an arm up now and then. Booth top FY+.44.
+> CHANDELIER: three brass tiers (r .25/.18/.10) with bulbs (instanced) on top, crystal
+> drops (instanced octahedra) under, glow sprites; colour drifts amber → rose → violet →
+> teal per tier (`palAt`), swells on the kick; a PointLight in its heart + a shadow
+> SpotLight from its base are the room's light. Node: 57 meshes, ~24k tris, 5 lights.
+> ROUND 4 (12-11, Eric: "the light isn't very Illenium … keep it white / grey … the
+> chandelier is so off … walls undulate like a pixel grid with the music … the back wall
+> the LED wall showing Illenium videos … ILLENIUM text in the centre with a pre-save,
+> album and tour dates … a real person, a low-poly PS2 model"): chandelier + clay DJ
+> GONE. Side walls + ceiling = PIXEL GRIDS (`pixelWall`, InstancedMesh tiles, 1280 in
+> all) rippling grey/white out from the screen, pushed out + lit by the kick. Neutral
+> light (white key spot + soft shadows, grey hemi, cool back spill). Back wall = LED
+> screen canvas (dot mask) playing images/mk/illenium.mp4 IF PRESENT (a clip Eric has
+> the rights to; none in the repo) else a Ken-Burns slideshow of his Deezer photo +
+> album covers (`media`, from promos.js openRoom); over it ILLENIUM / SKYFIRE / date /
+> tour dates (MOCK) / a PRE-SAVE tapped by RAYCAST onto the wall (synced to the card's
+> `.il-pre` via onPresave). DJ = images/mk/dj.glb IF PRESENT (any rigged human —
+> Mixamo / Blender / Unity bone names, auto-scaled) else Michelle (hot-linked, demo
+> only); IK + lean as round 2. No free CC0 realistic hoodie model could be fetched from
+> here (Quaternius UBC is CC0 but stylized; hoodie models found were paid) — Eric to
+> drop one in. Node: 23 meshes, ~45k tris, 4 lights; hands land on the decks.
+> 12-11 later: Eric "let's just use the robot" — the fallback DJ is three.js's Xbot (grey mannequin, same Mixamo rig, no textures, 2.9 MB); hands still land on the decks (node test).
+
+> **MESSAGES / DMs (2026-11-30)** — `dms.js` + `dms.css` (self-contained, load
+> after app.js / doomscroll). The header's feedback bubble is now a paper plane
+> (`.v3-bubble--dm`, both headers in screens.js) → `sdDmOpen`: Instagram-style
+> inbox (search, friends' faces row, chats newest first, unread dot) → thread
+> (bubbles, album cards that open the album page, composer) and a New message
+> picker. Friends = FRIEND_ACTIVITY users; threads are MOCK seeded per friend,
+> what you send is kept in `sd-dms-v1` and the friend answers once (typing dots).
+> Unread count on the bubble = `--sd-dm-n` on <html>. `sdFeedbackOpen` (and its
+> "Use as an app" row) is kept but no longer reachable from the header.
+> **SHARE → DMs (11-30)**: the share sheet opens with a "Send to" row of friends
+> (`shareDmRow`, share.js; pick several, optional message, Send → `sdDmSend` in
+> dms.js). Every job carries a `dm` payload: albums carry YOUR rating (if any),
+> your words when it's your review, or the passed-on review (`review.by`);
+> artists `{ name, image }`. New `artist` share kind + `buildArtistCard`, opened
+> by `.v3-artist-share` left of the artist page's heart (`sdShareArtist`). DM
+> bubbles show the rating as gold discs; an artist card opens the artist page.
+> **DM CARDS = THE OLD BENTO (12-01)**: a shared album / artist renders as home's
+> compact bento in one SVG (`bentoHtml` in dms.js, share.js's BENTO_* geometry):
+> stepped shell in the cover's colour (`tintBentos` → computeAlbumColors
+> box1color → `--dm-b`), cover, spinning CD in the notch, pill arrow, title ·
+> artist · year in the strip; the right column is FRIENDS ON IT (`friendsOn`):
+> +N at the top, up to 3 friends' faces stacked, their average score big at the
+> bottom over "FRIENDS" — real FRIEND_ACTIVITY ratings (any album, for an
+> artist), else seeded from wallFriendsFor's listeners; year / "ARTIST" only if
+> nobody. 26px under the card for the CD.
+> Round 2 (12-01): the shell is REDRAWN in dms.js (`BENTO_SHELL` template, BW
+> 689 × BH 676, column top `COL_T` 152): the pill is gone, the top-right corner
+> is a 132² square button (`.sd-dm-corner`, `cornerHtml`: Listen later clock
+> for albums, Favorite heart for artists, `writeDraftFlag` — the album page's
+> drafts — no navigation); the column is the shell colour (no inset panel), no
+> "FRIENDS" word, up to 4 faces (r 47, white rings) + "+N"; the strip is taller.
+> Round 3: the score's baseline = the cover's bottom edge (y 534.5); faces stack
+> UP from 8px above it (r 43, soft 45% white stroke over a shell-colour disc);
+> the corner icon is bare (no square behind it), 29px; the year sits on the
+> strip's right, opposite the artist; 14px above a card's message.
+> Round 5: each score is a big number with its word UNDER it, ~4px apart
+> (`block()` in bentoHtml): OVERALL at the bottom (its baseline on the cover's
+> bottom edge), the sender's score above in the same shape over "FRIEND"
+> (gold, `.sc.fr`; the sender face is gone from the column).
+> Round 6: word ↔ number gap +3px (`GAP` 17.5 units); the corner notch is the
+> old pill-height one again (`COL_T` 87.5, the corner icon in that band); the
+> shell is the cover blurred heavily (SVG feGaussianBlur 70 clipped to the
+> shell, `.bgi` + a dark `.bgt` wash), `--dm-b` only shows while it loads.
+> Round 7: the cover's bottom-right corner is rounded (r 20); the corner is
+> `.sd-dm-corners` — Listen later + the like heart (album `fav` flag) side by
+> side for an album, the heart alone for an artist, 26px icons. DM album payloads now carry `year`.
+> The DM layer's top is `env(safe-area-inset-top)` (the forced 44px gap is gone).
+> **LIGHT MODE FOR THE OVERLAYS (12-01)** — the screens already had light
+> variants (the theme = variant 1, `sdApplyTheme`); now `sdApplyTheme` also sets
+> `html.sd-light`, and `light.css` (loaded after sharepage.css) gives the layers
+> laid OVER a screen a light look off it: Messages (bubbles, composer, activity
+> cards, the story row), the add-to-story picker, the share page (the card
+> picture stays as drawn), patch notes. Swipe, Lyrics, Player and the story
+> viewer + its preview stay dark on purpose. The switch is **Appearance**
+> (Dark | Light) at the top of patch notes → `sdSetTheme`, which re-renders the
+> screens, so the page reopens itself instantly (`sdPatchOpen(scr, true)`).
+> THE LIGHT CREAM, TONED DOWN (12-01, Eric: "too light … a more neutral creme"):
+> page #f0ece3 → **#e4ddd0**, card #e2dccf → **#d8d0c1** everywhere (app.css,
+> app.js theme + the CR/CG/CB mix, personas.js skin, light.css); the sd-theme
+> light tokens --bg2 #e0d9cb, --surface #eee8dd (was pure white), --surface2
+> #dbd3c5. Walk-through fixes: the Listened… row is bare in light too, and the
+> artist name keeps clear of Preview · Share · Favorite (max-width, light.css).
+> THE LIGHT ACCENT IS DODGER BLUE #1e90ff (12-01): end of light.css — the accent
+> variables on `.s-home-v3--light` / `.sd-theme-light` (--star, --vinyl-gold,
+> --persona-accent !important, --v3-accent, --accent; the album page's pinned
+> --v3-star), every light rule that typed the gold / brown in, and the overlays'
+> gold (DM dots, Updates badge, story +, patch notes, share Save, send button).
+> Dark keeps the gold. The story rings keep their gold→pink gradient.
+> **LIVE TAB (12-01)** — home's 4th tab is live now: HÖR BERLIN's sets from
+> `live.json` (written by `python tools/live_latest.py` from the channel's public
+> RSS, youtube.com/@hoer.berlin = UCmfF7JZv26UUKyRedViGIlw, each tagged
+> replay / upcoming off the watch page). Newest replay = the big card, then
+> Upcoming and Recent sets rails (`liveFeedHtml`, app.js). ⚠ NOT embedded —
+> HÖR's sets carry music-rights claims and YouTube's embed says "This video is
+> unavailable" (even the uploads-playlist embed); cards open YouTube instead.
+> Re-run the script before a push to refresh. Concerts / events by region are a
+> "coming soon" card: RA forbids scraping, 19hz has no API — Eric deferred it.
+> **KOREAN UI (12-01)** — `i18n.js` (loaded after share.js): with Korean on
+> (patch notes › Language: English | 한국어 → `sdLang.set`, kept in `sd-lang`), a
+> MutationObserver translates the RENDERED interface inside `.app-screen`:
+> exact strings (`KO`) + patterns (`RULES`: 분/시간/일/주 (전), counts in
+> 만-units, "49곡 모두 보기", "@x님의 리뷰"…; attrOnly rules for aria-labels).
+> Reviews, comments, chat, titles and names stay English: `SKIP` lists the
+> elements that hold them; `ALLOW` re-admits interface bits inside those zones
+> (the tracklist header, the Updates badge, "Your story"). Placeholders are
+> translated even on inputs (`attrScope`). Switching back restores every node
+> (`TOUCHED` / `data-en-*`). JS-built text the observer can't phrase in Korean
+> word order is done at source: DM activity lines (`actLineKo`, dms.js), the
+> story viewer's "Your story" / "Preview" (`sdT`), the share card's drawn words
+> (`sdT` in share.js). Hangul renders in Pretendard, folded into the 'DM Sans'
+> / 'SUSE Mono' families by unicode-range @font-face (jsDelivr). Copy follows
+> Korean app usage: 들었어요 · 나중에 듣기 · 즐겨찾기 · 맞팔로우 · 업데이트 노트.
+> **NOTIFICATIONS ARE MESSAGES (12-01)** — the header bell is gone; its corner
+> is **Patch notes** (`.v3-bubble--notes`, still `.v3-bubble--notif` so the back
+> caret swaps in; `sdPatchOpen` in patchnotes.js renders PATCH_NOTES as a page in
+> the phone; amber dot until the newest is opened, `sd-patch-seen`). Every
+> interaction is an ACTIVITY in that person's chat (dms.js): seeded once from
+> screens.js `ntfItems()` into `sd-dms-v1`.acts (`seedActs`, `actsV`), merged
+> into the thread by time (`viewOf`), counted in unread, filtered by
+> `sdNtfAllowed`. Milestones come from the official chat (`OFFICIAL` =
+> 'spindeck', app icon, no composer, no profile). People who only interacted
+> with you get a chat with no made-up history (`people()` = friends + them).
+> Follow has a Follow back button (`followBack`). Live MOCK reactions:
+> `sdDmActivity(user, act)`, fired by `reactLater` after you post a review
+> (commitLog is wrapped: a like ~8s later, maybe a reply ~20s) or a story
+> (stories.js `add` → "liked your story").
+> Later 12-01: the Spindeck chat is PINNED first in the inbox ("Updates" badge),
+> always there (a welcome message seeds it), and you CAN write to it — it
+> answers from `OFFICIAL_REPLIES`. In Swipe's For You page the Lyrics row is
+> gone for `.ds-gmodes`: round 58px icons, centred, evenly spaced — Lyrics
+> (lips, `sdDoomBeta('qs')`) and Player (turntable, `sdDoomBeta('cp')`, back).
+> **RECENT ACTIVITY (12-03)** — SUPERSEDES the two notes above: the inbox's
+> faces row and the Spindeck chat are gone. The inbox list = one **Recent
+> activity** row (music note, `activityRowHtml`, unseen count) above the
+> Messages label, then chats (`.sd-dm-chats`). It opens `.sd-dm-activity`
+> (`openActivity`, CUR = `ACTIVITY`): every act from every user, BATCHED
+> (`batches`: same kind + album within Today / This week / Earlier = one card,
+> "a, b and N others liked…"); `viral` / `rising` / milestone acts (from
+> OFFICIAL) are solo cards, viral/rising with stat chips (`seedViral`,
+> `actsV` 2; `reactLater` adds a `rising` ~30s after you post). Friend chats
+> no longer show activity (`viewOf` = thread only); unread = thread messages
+> + 1 for unseen activity. Faces in a card → profile (`data-prof`).
+> **12-04**: ONE TYPEFACE — `--font-mono` is DM Sans now (was SUSE Mono), the
+> Roboto Flex / Crimson rules use `--font-main`, share.js's canvas MONO is DM
+> Sans. THE RATING DOT — `ratingdot.js` (after i18n.js) rewrites any text node
+> that is exactly `\d.\d+` as ONE inline `<sd-n>` (custom tags sd-n / sd-d / sd-t,
+> so a flex parent sees one item and no `span` rule reaches them): digit · `.sd-dot` (round inline-block on the
+> baseline, .09em gap before) · `.sd-dot-t` (the real "." at font-size 0, so
+> textContent still parses) · digits; SVG text gets a `<tspan class=sd-dot-s
+> dx=.06em>` whose "." is made invisible, and `svgDot` draws a real `<circle
+> class=sd-dot-c>` on its spot (DM Sans's period is SQUARE at 800 — the DM
+> bento showed it), re-placed after `document.fonts.ready`. Canvas share cards not covered. SWIPE FRIENDS — `friendsColHtml`
+> (doomscroll.js, `wallFriendsFor`): stacked faces (reviewers first, gold ring),
+> +N chip; round 2 (`placeFriends`, from alignRail): the faces sit on a RING 18px
+> outside the disc, starting just clear of the score and going round the upper
+> left (upper right when the icons are on the left), and "N listened · N
+> reviewed" runs on down the same ring as SVG textPath text.
+> Round 3: the words are gone; a "N+" chip (friends beyond 4) follows the faces.
+> `friendsOn(a)` (doomscroll.js) = every friend who touched the album: review /
+> rating (FRIEND_ACTIVITY), listened + favorited (wallFriendsFor), listen later
+> (seeded). A face → `sdDoomFriends(i)`: a sheet in the reviews sheet's chrome
+> (`.ds-rsheet.ds-fsheet`; sdDoomReviews now selects `.ds-rsheet:not(.ds-fsheet)`),
+> one row per friend: face, name, time, score, chips (Reviewed · Rated ·
+> Favorited · Listened · Listen later), their review clamped to 4 lines (tap = full).
+> Round 4: ring GAP 21px; about half the listening friends (≥2) get a seeded
+> review from the album's own `revsFor` list (MOCK); on the side switch
+> `orbitFriends` rides each face over the top of the disc from its old angle
+> (`_ang`, stored by placeFriends with `fr._ring`) to the new, 620ms, 50ms stagger.
+> Round 5: in the friends sheet each review is the ALBUM PAGE's card
+> (revCardHtml, populateReviewList's flags, REV_INDEX key `dsfr::<album>::<user>`,
+> seeded likes / comments); friends with no review follow under "Also on this
+> album" as compact chip rows.
+> Round 6: faces 26px, ring GAP 25, STEP 21; the "N+" is bare text (no
+> bubble); during `orbitFriends` the layer gets `.is-orbit` (z 0, under
+> `.ds-main`'s z 1) so the faces pass BEHIND the big score and its discs. RATE
+> ALBUM — `syncRevCta` builds the words as `.v3-rg-hop` letters (5s hop, 4px,
+> 55ms stagger; off under reduce-motion) with a `.v3-rg-plus` under them.
+> **IMPORT YOUR MUSIC (12-04)** — `import.js` + `import.css`; a row at the bottom
+> of your own profile (`.sd-imp-row`, screens.js, hidden on guests) →
+> `sdImportOpen`, a page inside the phone. FILES only (read in the browser):
+> RYM ratings CSV (First/Last Name + Title + Rating 0–10 → /2, Review text,
+> bbcode stripped), Spotify YourLibrary.json (albums = listened + fav, liked
+> tracks' albums, followed artists → artist fav), Spotify extended / basic
+> streaming history (basic has no album: songs → album via Deezer track
+> search, ≤120), Apple Library Tracks JSON / Play Activity CSV, any CSV with
+> artist + album. `readFile` (exposed as `sdImportRead`) parses; albums merge
+> (reviews → ratings → most played), ≤300 matched via `svcFindOnDeezer`,
+> `dzAdopt`ed, written with `putDraft` ONLY into empty fields (`imported`
+> marks them); a log in `sd-import-log`. Live Spotify / Apple sign-in isn't
+> here: Spotify needs SPOTIFY_CLIENT_ID (25-user dev mode), Apple a paid
+> developer token. The screens re-render when the page CLOSES (not mid-page).
+> Later 12-04: each card = **Get your data** (opens the service's download page:
+> rateyourmusic.com, spotify.com/account/privacy, privacy.apple.com) + **Upload
+> file**. Connect Spotify (PKCE, SPOTIFY_CLIENT_ID = Eric's Premium app) is built
+> but OFF (`SHOW_CONNECT`): Dev Mode lets only allow-listed accounts in, and
+> other users' playlists / playlist contents are closed to Dev Mode since Feb
+> 2026. A finished import shows a tick card then **Just imported**
+> (`sd-import-last`); the page re-attaches itself if a screen rebuild drops it.
+> **WAVY SCRUBBER EVERYWHERE (12-01)** — `wavebar.js` (`sdWaveBar(root, getAudio,
+> {color})`): Swipe's bottom ribbon + seek strip for any audio element, 26px under
+> the nav. Levels are MEASURED like Swipe's: `sdWaveBar.wake(el)` builds an
+> AnalyserNode route (once per element) and resumes it INSIDE the opening tap
+> (sdCpLaunch / sdQuoteOpen), any tap on the mode re-wakes it; both elements are
+> now `crossOrigin='anonymous'` (without it Web Audio silences Deezer's audio). A
+> seeded wave stands in only if no analyser could be made. Player and Lyrics
+> mount one on open; their old `.cp-prog` / `.qs-prog` are hidden. The
+> Player panel now sits above the nav (`.cp-panel { bottom: 100px }`, three song
+> rows, wiki paragraph two lines).
+> **STORIES (12-01)** — `stories.js` + `stories.css` (load after dms.js). The
+> inbox's faces row is story highlights (`sdStoryRowHtml`, used by dms.js;
+> taps go through `sdStoryTap`): Your story first (+ = add picker), unseen rings
+> gold→pink, seen grey, no story = no ring (tap → thread). Yours live in
+> `sd-stories-v1`.mine for 24h; added from the picker (your reviews · albums ·
+> artists), the share sheet's "Your story" bubble (`sdStoryAdd(job.dm)` in
+> share.js `shareDmRow`; someone else's review → a REPOST with `by`), or
+> Repost in a friend's story. Friends' stories are MOCK, seeded per friend per
+> day from FRIEND_ACTIVITY (own reviews, reposts, album posts); their song
+> ratings are seeded off Swipe's Deezer tracklist (`sdDzTracks`). Viewer =
+> Swipe's page with a 150px CD: score + discs, title (tap → album/artist via
+> `sdDmOpenAlbumAny` / `sdDmOpenArtistAny`), SONG REVIEWS, the review; the
+> top-rated song's preview plays; 8s a segment; tap right next / left third
+> back, hold pause, double-tap like, swipe ←/→ person, swipe down close; a
+> friend's footer = reply (→ DM) · like · repost, yours = seen-by · add · delete.
+> **THE DOUBLE CHECK (12-01)**: nothing goes on your story without a preview —
+> `confirmPost(host, item, after)` draws it exactly as the viewer will (bodyHtml,
+> your face, "Preview") with Cancel / Post to story (Repost to story for a
+> repost). The picker, Repost (the story pauses, bit 8) and the share sheet's
+> "Your story" (`sdStoryAdd(card, host, done)`) all go through it.
+> Review first, song reviews under it; a clamped review shows **Read full
+> review** → the app's review sheet (`openReviewSheet`, REV_INDEX key
+> `pin::<album>::<user>` / `mine::<album>`), z-raised over the DM layer, the
+> story paused until it closes. ⚠ dms.css's `.sd-dm button` reset outranks
+> one-class rules — story button styles are restated under `.sd-dm`.
+> **BACK INTO THE DMS (12-01)**: `openAlbumAny` / `openArtistAny` (dms.js) note
+> backStack's depth + the open thread (`remember`); a goBack wrapper reopens the
+> DMs on that thread once Back unwinds to it (Swipe's pattern); a nav tab drops it.
+> **THE CD → SWIPE (12-01)**: a DM card's CD (`.cdhit`, an invisible r60 disc
+> over it) → `swipeAlbum` (dms.js): `sdDoomUnlock()` inside the tap (iOS audio),
+> then `sdDoomOpenWith(rec)` (doomscroll.js) goes to Trending and deals the
+> feed with that album FIRST (`DS.lead`, consumed in `build`), preview playing.
+> An artist card plays their most-reviewed shelf album.
+> The ALBUM PAGE's CD does the same (`onCdTap`, app.js: `--album` and not
+> `--artist` → `sdDoomOpenWith(scr._album)`; home's bento and the artist page
+> keep the console).
+> **SWIPE: FOR YOU FULL PAGE + DISCOGRAPHY (12-01)** — the genre sheet is a full
+> page (`.ds-gsheet--page`: back caret · For You · Show everything) with a search
+> box (`sdDoomSearch`: shelf matches at once, Deezer artists + albums after
+> 280ms; results replace the bubbles). An artist → mode **'disco'**
+> (`DS.disco = { name, list }`, `discography()`: Deezer artist/<id>/albums, albums
+> only, deduped by title, oldest first, joined to ARCHIVE); an album → the same
+> list starting at it, later ones next, then the earlier ones. 'disco' is never
+> shuffled, gets no Deezer mix-in and no related-artist `discover()`; the pill
+> reads the artist's name. Picking For You / genres / Show everything leaves it.
+> Later 12-01: an ARTIST row no longer deals straight away — it lists their
+> albums (release order, "‹ Results" back) and the one you tap starts the feed
+> (later ones, then wrapping to the earlier). SONGS are searched too (Deezer
+> search/track): a tap deals that song's album first (a single / EP is fetched
+> and put first) then the discography, and lands on the song (`DS.wantSong` →
+> `DS.landing.id` → `playTrack(i, n, t, songId)`). Discographies are memoised
+> per artist (`DISCO_MEMO`). Result pills name the row's kind (Artist / Song / Album).
+> The ARTIST PAGE gets a preview button, leftmost of preview · share · heart
+> (`.v3-artist-prev`, screens.js; spot rules at the end of app.css, right 86px):
+> `sdArtistPreview` → that artist's discography in Swipe ('disco'), starting on
+> their most-reviewed shelf album; it and `sdDoomOpenWith` share `goWall()`.
+> Its icon is Trending's double music note; all three artist-page buttons carry
+> a label under the icon (`.v3-ap-lbl`: Preview · Share · Favorite, 52px columns
+> at right 110 / 58 / 6, end of app.css). In Swipe's genre page "Everything"
+> is a bubble beside For You (`sdDoomGenreClear`); the header's "Show
+> everything" is gone.
+> **SHARE BUTTONS (12-01)**: the album page's Listened · Listen later · Favorite
+> row ends in **Share** (`.v3-rev-shareopt`, screens.js → `sdShare` 'review',
+> your review of the album); your own split review cards (home, profile, album,
+> artist) get a share icon after the pencil (`shareMine` in `revCardInner`,
+> share.js 'rev' keyed by the card's REV_INDEX key).
+> **FULL-PAGE SHARE (12-01)** — the share sheet is a full page (`.sd-sp`,
+> sharepage.css; `ensureShareSheet` in share.js): blurred cover, close + title,
+> Send to row, the card, then Instagram · Tumblr · Save image (no X, no Copy text). Every
+> album / review / artist share draws `buildStoryCard(spec)` — 1080×1920, the DM
+> story's look: who shared it (face, name, "reviewed / rated · shared by @you"),
+> big score + discs, CD (artist: round photo), title / artist · year, the review
+> on a feathered backing (`scFeather`), then rows, the INTRO's belt-drive mark
+> (SD_INTRO_BELT + three circles, stroked) + `spindeck-wordmark-white.png` lower right;
+> the block shrinks to fit (CD → review lines → rows). Specs: `scReviewSpec`
+> (yours with your song ratings, or someone else's `by`), `scAlbumSpec` (new
+> 'album' kind = the album page's Share: overall score + top songs), and
+> `scArtistSpec` (albums average + up to 5 albums). The old 4:5 builders
+> (buildShareCard / buildReviewCard / buildArtistCard) are unused, kept.
+> **SWIPE = THE WHOLE DEEZER CATALOGUE (11-30)** — every deal also asks Deezer
+> (`pullDeezer`): picked genres' charts, and for For You / Everything Deezer's
+> overall chart + editorial new releases (`DZ_ALL` = `__everything` in the genre
+> cache). They're mixed into the feed ahead of you (`extendWith`); near the end
+> `discover()` adds albums by RELATED artists (artist/<id>/related → most-fanned
+> album), so the feed never runs dry. All of it joins ARCHIVE, so album pages,
+> search and DMs find them. DM cards carry Deezer ids and open any album / artist
+> (`openAlbumAny` / `openArtistAny`, dms.js). Search already queried Deezer.
+> **TRENDING ROWS FROM DEEZER (11-30)** — `wbDzLoad` (above `wallBrowseSections`):
+> New Releases = Deezer editorial releases, a new **Top Albums** row = Deezer's
+> album chart, Genres tiles use Deezer's genre pictures (`WB_DZ_GID`). Cached 6h
+> in `sd-wb-dz-v1`, records join ARCHIVE; shelf fallback until it lands.
+> Decades tiles and Events are still placeholders / MOCK.
+> **WHERE ALBUMS COME FROM**: `ARCHIVE` at startup = the active persona's shelf
+> (Deezer albums baked into personas.js by tools/build_personas.py); data.js's
+> 146 hand-made albums are only the no-persona fallback. Deezer recs, Swipe's
+> genre / chart / related pulls and search's Deezer hits are added at runtime.
+> **SWIPE RAIL (11-30)**: icons 34.5px (big phones 31.5), GAP 16; the one-hand
+> switch flies the column across behind the CD on curved paths, Later leading
+> (`flyRail` / `railSpots` in doomscroll.js).
 
 > **BIG-PHONE TEXT TEST + SIZES (2026-11-20)** — `fontbump.js`: on `html.sd-fontbump`
 > every px font-size in app/doomscroll/quotes/player.css (+ `#devbox-live`) is

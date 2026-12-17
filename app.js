@@ -80,6 +80,10 @@ function sdThemeLight() {
 }
 function sdApplyTheme() {
   const idx = sdThemeLight() ? 1 : 0;
+  /* LIGHT MODE, EVERYWHERE (csharpdeveloper, Eric 12-01): the layers laid over
+     a screen (Messages, the story picker, the share page, patch notes) read
+     this class on <html> (light.css); the screens themselves are the variant. */
+  document.documentElement.classList.toggle('sd-light', !!idx);
   SCREENS.forEach(s => { if (s.variants.filter(v => !v.alt).length > 1) variantState[s.id] = idx; });
 }
 // Reduce motion is a class on <html>; app.css's REDUCE MOTION block and
@@ -242,6 +246,7 @@ function renderViewer() {
   // renderSingle/renderMulti rebuild the screens from scratch, so the active
   // persona's class has to be stamped back on before anything paints.
   if (typeof applyPersonaClass === 'function') applyPersonaClass();
+  if (document.querySelector('.pfe-contrast') && typeof profSkinReadout === 'function') profSkinReadout();   // edit profile's readability line + preset ticks
   requestAnimationFrame(paintAfterRender);
 }
 
@@ -285,9 +290,23 @@ function plVideoWatch(screenEl) {
    screen root (`.app-screen` / `.s-home-v3` / …). */
 function paintPhoneChrome() {
   document.querySelectorAll('.phone-screen').forEach(ps => {
-    const first = ps.querySelector('.screen-content > *');
-    const bg = first && getComputedStyle(first).backgroundColor;
-    const solid = bg && bg !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(bg);
+    /* 2026-12-14 (Eric: the black bar behind the time / battery): read the
+       colour SHOWING just under the status bar — the first solid background up
+       from the element there (an overlay like Swipe or DMs included) — not the
+       screen's first child, which is often transparent and fell back to black. */
+    const isSolid = c => c && c !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(c);
+    let bg = '';
+    const sb = ps.querySelector('.status-bar'), r = sb && sb.getBoundingClientRect();
+    if (r && r.width) {
+      let el = document.elementFromPoint(r.left + r.width / 2, r.bottom + 3);
+      while (el && el !== ps && ps.contains(el)) {
+        const c = getComputedStyle(el).backgroundColor;
+        if (isSolid(c)) { bg = c; break; }
+        el = el.parentElement;
+      }
+    }
+    if (!bg) { const first = ps.querySelector('.screen-content > *'); bg = first && getComputedStyle(first).backgroundColor; }
+    const solid = isSolid(bg);
     if (solid) ps.style.setProperty('--pscreen-bg', bg);
     else ps.style.removeProperty('--pscreen-bg');
     /* ⚠ The icons follow the COLOUR, not `statusTheme`. That flag is per screen,
@@ -302,6 +321,9 @@ function paintPhoneChrome() {
     }
   });
 }
+
+// Overlays (Swipe, DMs, sheets) open without a render, so the bar re-reads its colour.
+setInterval(() => { if (document.querySelector('.phone-screen')) paintPhoneChrome(); }, 300);
 
 function paintAfterRender() {
   paintPhoneChrome();
@@ -1571,7 +1593,7 @@ window.sdSeg = function (btn) {
 
    ⚠ The taste is saved (`spindeck-taste`) and re-registered by initPersonas
    before it re-applies the saved persona, so a reload keeps you on it. */
-const SPOTIFY_CLIENT_ID = '';   // developer.spotify.com → your app → Client ID
+const SPOTIFY_CLIENT_ID = '0c3c09dac8244a29a6850e205142a85a';   // developer.spotify.com → your app → Client ID (Eric's app, 12-04; a client ID is public, PKCE has no secret)
 const LASTFM_KEY        = '';   // last.fm/api/account/create → API key
 const TASTE_KEY = 'spindeck-taste';
 const TASTE_MAX = 36;           // albums a connect brings in
@@ -1720,7 +1742,9 @@ const SP_VERIFIER = 'sd-sp-verifier', SP_STATE = 'sd-sp-state';
 function svcB64url(buf) {
   return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-function svcRedirect() { return location.origin + location.pathname; }
+function svcRedirect() {   // the registered address, byte for byte, on the live site (12-04)
+  return /\.github\.io$/i.test(location.hostname) ? 'https://joo-k.github.io/CSHARP-developer/' : location.origin + location.pathname;
+}
 async function svcSpotifyStart() {
   const rnd = crypto.getRandomValues(new Uint8Array(48));
   const verifier = svcB64url(rnd);
@@ -2559,6 +2583,18 @@ window.onCdTap = function (el, e) {
   const scr = el.closest('.s-home-v3');
   if (!scr) return;
   reactRing(scr, 'cd');
+  /* THE ALBUM PAGE'S CD → SWIPE (csharpdeveloper, Eric 12-01: "the cd takes u
+     to the trending preview page for the album and turns the previews on"):
+     Trending's Swipe, dealt with this album first, its preview playing
+     (doomscroll.js sdDoomOpenWith; sdDoomUnlock inside the tap for iOS). The
+     artist page and home's bento keep the console. */
+  if (scr.classList.contains('s-home-v3--album') && !scr.classList.contains('s-home-v3--artist')
+      && typeof window.sdDoomOpenWith === 'function' && scr._album) {
+    if (window.sdDoomUnlock) window.sdDoomUnlock();
+    if (scr.classList.contains('s-home-v3--console')) window.closeConsole(scr);
+    window.sdDoomOpenWith(scr._album);
+    return;
+  }
   // Tapping the CD again puts the console away — the CD is the toggle.
   if (scr.classList.contains('s-home-v3--console')) { window.closeConsole(scr); return; }
   window.openConsole(scr, scr._album || currentBentoAlbum());
@@ -2773,7 +2809,16 @@ function syncRevCta(scr, d) {
       cta.dataset.state = state;
       cta.classList.toggle('is-rated', rated);
       cta.classList.toggle('is-written', !rated && !!any);
-      if (!any) cta.innerHTML = `<span class="v3-rg-word v3-rg-word--rate">Rate<br>album</span>`;
+      /* RATE ALBUM HOPS (Eric 12-04: "a plus under the rate album text … the
+         rate text doing a jumping animation letter by letter once every like
+         5 seconds if they havent written a review, very subtle like 4px").
+         Each letter carries its index (--i) for the stagger; the + sits under. */
+      if (!any) {
+        let n = 0;
+        const hop = w => [...w].map(ch => `<span class="v3-rg-hop" style="--i:${n++}">${ch}</span>`).join('');
+        cta.innerHTML = `<span class="v3-rg-word v3-rg-word--rate">${hop('Rate')}<br>${hop('album')}</span>` +
+          `<svg class="v3-rg-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
+      }
       else cta.innerHTML =
         (rated ? `<span class="v3-rg-num">${String(d.rating).replace(/\.0$/, '')}</span>${halfStars(d.rating, 12)}`
                : `<span class="v3-rg-word v3-rg-word--sm">Not rated</span>`) +
@@ -4169,6 +4214,9 @@ function revCardInner(o) {
      day: "instead of the pencil on the left side of the comment lets have it on
      the right side … edit on the right side of the likes instead"). It led the
      row for an afternoon. */
+  /* SHARE YOUR REVIEW (csharpdeveloper, Eric 12-01): your own cards get a share
+     icon after the pencil — share.js's 'rev' job, keyed by the card's REV_INDEX key. */
+  const shareMine = o.mine && !o.big ? `<button class="v3-up v3-up--sm v3-rev-sharebtn" type="button" title="Share your review" aria-label="Share your review" data-kind="rev" data-arg="${sdAttr(o.key)}" onclick="event.stopPropagation(); if (window.sdShare) sdShare(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></button>` : '';
   const editHtml = o.mine ? `<button class="v3-up v3-up--sm v3-rev-editbtn" type="button" title="Edit review" aria-label="Edit review" onclick="revEditTap(this, event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>` : '';
   /* SPLIT (0.12, 2026-10-02 — the layout Eric's friend drew, from a screenshot):
      photo · name · time on the left of the top row, year · album over artist
@@ -4194,7 +4242,7 @@ function revCardInner(o) {
         <div class="v3-rsp-art" style="background-image:url('${o.record.image}')" onclick="event.stopPropagation(); ${open}"></div>
         <div class="v3-rsp-score"><span class="v3-rev-big-n">${Number(o.rating || 0).toFixed(1)}</span>${halfStars(o.rating || 0, 12)}</div>
       </div>
-      <div class="v3-rsp-acts">${likeHtml}${cmtHtml}${editHtml}</div>
+      <div class="v3-rsp-acts">${likeHtml}${cmtHtml}${editHtml}${shareMine}</div>
       ${o.share && typeof shareBtnHtml === 'function' ? `<div class="v3-rev-foot v3-rsp-foot">
         <span class="v3-rev-acts">${shareBtnHtml('review', '')}<span class="v3-rev-share-lbl">Share your review</span></span>
       </div>` : ''}`;
@@ -4715,10 +4763,63 @@ window.pickFeedTab = function (btn) {
    ONCE at load, so a template-side active class would freeze at startup. */
 function paintFeedTabs(screenEl) {
   const tab = window.FEED_TAB || 'friends';
+  /* IMPORT (12-17): its glow covers the whole home screen, header and tabs
+     included — the shell wears s-home-v3--imx while that tab is up (import.css). */
+  const shell = screenEl.closest('.s-home-v3') || screenEl.querySelector('.s-home-v3');
+  if (shell) shell.classList.toggle('s-home-v3--imx', tab === 'import');
   screenEl.querySelectorAll('.v3-feed-tab').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
     b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
   });
+}
+
+/* LIVE (csharpdeveloper, Eric 12-01: "at the top it shows our latest youtube
+   video, a dj set or smth … let's just use HÖR Berlin for now"). HÖR BERLIN's
+   sets, read from live.json (tools/live_latest.py writes it from the channel's
+   public feed — a browser can't read that feed itself). The newest REPLAY is
+   the big card; scheduled streams are "Upcoming"; the other replays are
+   "Recent sets". ⚠ NOT embedded: HÖR's sets carry music-rights claims and
+   YouTube shows "This video is unavailable" in an embed, so every card opens
+   the set on YouTube (the app, on a phone). Thumbnails are i.ytimg.com's.
+   The events below (by region: venues, festivals) wait on a data source. */
+let LIVE_DATA = null, LIVE_LOADING = false;
+function liveLoad() {
+  if (LIVE_DATA || LIVE_LOADING) return;
+  LIVE_LOADING = true;
+  fetch('live.json?t=' + Math.floor(Date.now() / 36e5)).then(r => r.json()).then(d => {
+    LIVE_DATA = d || { videos: [] };
+  }).catch(() => { LIVE_DATA = { videos: [] }; }).finally(() => {
+    LIVE_LOADING = false;
+    if (window.FEED_TAB === 'live') homeShells().forEach(s => renderFriendFeed(s));
+  });
+}
+function liveFeedHtml() {
+  if (!LIVE_DATA) { liveLoad(); return '<section class="v3-live"><div class="v3-live-wait">Loading…</div></section>'; }
+  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const C = LIVE_DATA.channel || { name: 'HÖR BERLIN', handle: 'hoer.berlin' };
+  const vids = LIVE_DATA.videos || [];
+  const url = v => 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id);
+  const thumb = (v, q) => `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/${q}.jpg`;
+  const hero = vids.find(v => v.status === 'replay') || vids[0];
+  const upcoming = vids.filter(v => v !== hero && v.status === 'upcoming');
+  const recent = vids.filter(v => v !== hero && v.status !== 'upcoming');
+  const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+  const card = v => `<a class="v3-live-card" href="${url(v)}" target="_blank" rel="noopener">
+      <span class="v3-live-thumb" style="background-image:url('${thumb(v, 'mqdefault')}')">${v.status === 'upcoming' ? '<em class="v3-live-tag v3-live-tag--soon">Upcoming</em>' : ''}</span>
+      <b>${esc(v.artist)}</b><i>${esc(v.date || '')}</i></a>`;
+  return `
+    <section class="v3-live">
+      <div class="v3-live-hd"><span class="v3-live-dot"></span><b>${esc(C.name)}</b><i>Latest set</i></div>
+      ${hero ? `<a class="v3-live-hero" href="${url(hero)}" target="_blank" rel="noopener">
+        <span class="v3-live-hero-img" style="background-image:url('${thumb(hero, 'hqdefault')}')"></span>
+        <span class="v3-live-hero-play">${PLAY}</span>
+        <span class="v3-live-hero-tx"><em class="v3-live-tag">${hero.status === 'upcoming' ? 'Upcoming' : 'Replay'}</em><b>${esc(hero.artist)}</b><i>${esc(C.name)} · ${esc(hero.date || '')}</i></span>
+      </a>` : '<div class="v3-live-wait">No sets right now.</div>'}
+      ${upcoming.length ? `<div class="v3-live-sec">Upcoming</div><div class="v3-live-rail">${upcoming.map(card).join('')}</div>` : ''}
+      ${recent.length ? `<div class="v3-live-sec">Recent sets</div><div class="v3-live-rail">${recent.map(card).join('')}</div>` : ''}
+      <a class="v3-live-more" href="https://www.youtube.com/@${esc(C.handle)}/videos" target="_blank" rel="noopener">More sets on YouTube ›</a>
+      <div class="v3-live-soon"><b>Concerts and events</b><span>Shows, festivals and club nights near you are coming soon.</span></div>
+    </section>`;
 }
 
 /* POPULAR — the community leaking in: the entries feedEvents deliberately
@@ -4891,6 +4992,8 @@ function renderFriendFeed(screenEl) {
      address. `_myFeedPost` leads Friends only — on You it would be a duplicate
      of its own draft row, and on Popular it is not popular. */
   const tab = window.FEED_TAB || 'friends';
+  if (tab === 'live') { container.innerHTML = liveFeedHtml(); return; }
+  if (tab === 'import') { container.innerHTML = typeof sdImportFeedHtml === 'function' ? sdImportFeedHtml() : ''; return; }
   if (tab === 'popular' || tab === 'you') {
     container.innerHTML = tab === 'popular' ? popularFeedHtml() : myReviewsFeedHtml();
     markLongReviews(container);
@@ -5273,7 +5376,65 @@ window.wallAllReviews = function (el) {
 window.WALL_VIEW = 'browse';
 const WALL_BROWSE_N = 12;
 function wallDecadeLabel(d) { return d < 2000 ? String(d).slice(2) + 's' : d + 's'; }
+/* TRENDING ROWS FROM DEEZER (csharpdeveloper, Eric 2026-11-30: the whole
+   app on Deezer's catalogue, "everything"). New Releases = Deezer's editorial
+   new releases; Top Albums (new row) = Deezer's album chart; the Genres tiles
+   wear Deezer's own genre pictures where the genre has a Deezer id. One fetch
+   of three calls, kept 6h in `sd-wb-dz-v1`; the records join ARCHIVE so the
+   album page, search and DMs know them. Until it lands (or if Deezer fails)
+   the rows fall back to the shelf as before. */
+const WB_DZ_KEY = 'sd-wb-dz-v1', WB_DZ_TTL = 6 * 36e5;
+const WB_DZ_GID = { 'Electronic': 106, 'Rock': 152, 'Alternative': 85, 'Pop': 132, 'Hip-Hop': 116, 'R&B': 165,
+  'Jazz': 129, 'Metal': 464, 'Folk': 466, 'Country': 84, 'Classical': 98, 'Soundtrack': 173 };
+let WB_DZ = null, WB_DZ_P = null;
+function wbDzSlim(al) {
+  const ar = al && al.artist;
+  return al && ar && al.title && ar.name && (al.cover_xl || al.cover_big) && dzGoodAlbum(al) ? {
+    t: al.title, id: al.id, img: al.cover_xl || al.cover_big, a: ar.name, aid: ar.id, gid: al.genre_id || 0,
+    d: al.release_date || '' } : null;
+}
+function wbDzAdopt(rows) {
+  const A = window.ARCHIVE || [];
+  const have = new Map(A.map(a => [dzKey(a.artist, a.album), a]));
+  const fresh = [], out = [];
+  rows.forEach(m => {
+    if (!m) return;
+    const k = dzKey(m.a, m.t);
+    if (have.has(k)) { out.push(have.get(k)); return; }
+    const r = dzRecord({ title: m.t, id: m.id, cover_xl: m.img, release_date: m.d, genre_id: m.gid }, { name: m.a, id: m.aid });
+    r._gfill = true; r._rec = false;              // a Deezer pick, not a persona recommendation
+    have.set(k, r); fresh.push(r); out.push(r);
+  });
+  if (fresh.length) { window.ARCHIVE = A.concat(fresh); window.SEARCH_INDEX = null; }
+  return out;
+}
+function wbDzApply(raw) {
+  WB_DZ = { rel: wbDzAdopt(raw.rel || []), top: wbDzAdopt(raw.top || []), pics: raw.pics || {} };
+  document.querySelectorAll('.s-wall2').forEach(s => { try { wallPaintBrowse(s); } catch (e) {} });
+  document.querySelectorAll('.sds-browse').forEach(b => { try { wallFillBrowse(b); } catch (e) {} });
+}
+function wbDzLoad() {
+  if (WB_DZ_P) return WB_DZ_P;
+  let hit = null;
+  try { hit = JSON.parse(localStorage.getItem(WB_DZ_KEY) || 'null'); } catch (e) {}
+  if (hit && Date.now() - hit.at < WB_DZ_TTL) { WB_DZ_P = Promise.resolve(); setTimeout(() => wbDzApply(hit), 0); return WB_DZ_P; }
+  if (typeof dz !== 'function') return (WB_DZ_P = Promise.resolve());
+  WB_DZ_P = Promise.all([dz('editorial/0/releases?limit=40'), dz('chart/0/albums?limit=40'), dz('genre')]).then(([ed, ch, ge]) => {
+    const uniq = list => { const seen = new Set(); return list.filter(m => m && !seen.has(m.a.toLowerCase()) && seen.add(m.a.toLowerCase())); };
+    const rel = uniq(((ed && ed.data) || []).map(wbDzSlim))
+      .sort((x, y) => String(y.d).localeCompare(String(x.d))).slice(0, 24);
+    const top = uniq(((ch && ch.data) || []).map(wbDzSlim)).slice(0, 24);
+    const byId = {}; ((ge && ge.data) || []).forEach(g => { if (g.picture_xl || g.picture_big) byId[g.id] = g.picture_xl || g.picture_big; });
+    const pics = {}; Object.keys(WB_DZ_GID).forEach(n => { if (byId[WB_DZ_GID[n]]) pics[n] = byId[WB_DZ_GID[n]]; });
+    const raw = { at: Date.now(), rel, top, pics };
+    if (rel.length || top.length) { try { localStorage.setItem(WB_DZ_KEY, JSON.stringify(raw)); } catch (e) {} }
+    else WB_DZ_P = null;                        // nothing came back: ask again next paint, don't pin "empty"
+    wbDzApply(raw);
+  }).catch(() => { WB_DZ_P = null; });
+  return WB_DZ_P;
+}
 function wallBrowseSections() {
+  wbDzLoad();
   const A = (window.ARCHIVE || []).filter(a => a && a.image);
   const yr = a => +a.year || 0, rc = a => a.reviewCount || 0, rt = a => +a.rating || 0;
   const top = list => list.slice(0, WALL_BROWSE_N);
@@ -5281,10 +5442,13 @@ function wallBrowseSections() {
   const dec = new Map();
   A.forEach(a => { if (yr(a)) { const d = Math.floor(yr(a) / 10) * 10; dec.set(d, (dec.get(d) || 0) + rc(a)); } });
   const decades = [...dec.entries()].sort((x, y) => y[1] - x[1]).map(([d]) => ({ label: wallDecadeLabel(d), decade: d }));
-  const genres = wallTabGenres().map(g => ({ label: g, genre: g }));
+  const pics = (WB_DZ && WB_DZ.pics) || {};
+  const genres = wallTabGenres().map(g => ({ label: g, genre: g, pic: pics[g] || '' }));
+  const dzRel = WB_DZ && WB_DZ.rel.length ? WB_DZ.rel : null, dzTop = WB_DZ && WB_DZ.top.length ? WB_DZ.top : null;
   return [
-    { title: 'New Releases',   sub: 'Popular releases', kind: 'album', items: top(A.slice().sort((a, b) => (yr(b) - yr(a)) || (rc(b) - rc(a)))) },
+    { title: 'New Releases',   sub: dzRel ? 'Out now on Deezer' : 'Popular releases', kind: 'album', items: dzRel ? top(dzRel) : top(A.slice().sort((a, b) => (yr(b) - yr(a)) || (rc(b) - rc(a)))) },
     { title: 'Start Listening', sub: 'Curated for you', kind: 'album', items: shuffled(A, 'wb::start') },
+    ...(dzTop ? [{ title: 'Top Albums', sub: 'Most played on Deezer', kind: 'album', items: top(dzTop) }] : []),
     { title: 'Genres',         kind: 'tile',  items: genres },
     { title: 'Decades',        kind: 'tile',  items: decades },
     { title: 'Events', kind: 'promo', items: WALL_EVENTS.slice(0, 4) },
@@ -5345,7 +5509,7 @@ function wallFillBrowse(box) {
                     ${chev}
                   </div>` : sec.kind === 'tile' ? `
                   <div class="wb-card wb-card--tile" data-s="${s}" data-i="${i}">
-                    <div class="wb-art wb-tile" style="background-image:linear-gradient(180deg, transparent 40%, rgba(0,0,0,.6)), url('${wallPh((a.decade ? 'dec-' : 'gen-') + a.label, 400, 400)}'), ${wallTileBg(a.label)}"><span class="wb-tile-name">${_sdsEsc(a.label)}</span></div>
+                    <div class="wb-art wb-tile" style="background-image:linear-gradient(180deg, transparent 40%, rgba(0,0,0,.6)), url('${a.pic || wallPh((a.decade ? 'dec-' : 'gen-') + a.label, 400, 400)}'), ${wallTileBg(a.label)}"><span class="wb-tile-name">${_sdsEsc(a.label)}</span></div>
                   </div>` : `
                   <div class="wb-card" data-s="${s}" data-i="${i}" onclick="event.stopPropagation(); wallBrowseOpen(this)">
                     <div class="wb-art" style="background-image:url('${a.image}')"></div>
@@ -7117,6 +7281,7 @@ const sdInk = c => sdLum(c) > 0.56 ? { r: 22, g: 19, b: 13 } : { r: 255, g: 255,
 window.profSkinCss = function (P) {
   const S = P && P.skin;
   if (!S) return '';
+  if (S.theme) return profThemeCss(S.theme);      // 12-15: themes only (see PROF_THEMES)
   const out = [];
   const card = S.card && sdRgb(S.card);
   if (card) {
@@ -7131,12 +7296,16 @@ window.profSkinCss = function (P) {
     out.push('--pf-edge:' + sdCssA(sdInk(c), 0.32));
   }
   const bg = S.bg && sdRgb(S.bg);
+  const own = S.ink && sdRgb(S.ink);             // 12-11: the TEXT colour can be picked too (else black/white by the background)
+  if (!bg && own) {
+    out.push('--pf-fg:' + sdCss(own)); out.push('--pf-fg2:' + sdCssA(own, 0.6)); out.push('--pf-border:' + sdCssA(own, 0.14));
+  }
   if (bg) {
     const c = sdMix(bg, S.bgL);
-    const ink = sdInk(c);
+    const ink = own || sdInk(c);
     out.push('--sd-bg:' + sdCss(c));
     out.push('--pf-fg:' + sdCss(ink));
-    out.push('--pf-fg2:' + sdCssA(ink, 0.55));
+    out.push('--pf-fg2:' + sdCssA(ink, own ? 0.6 : 0.55));
     out.push('--pf-border:' + sdCssA(ink, 0.14));
     // ⚠ The username pill IS the screen background — that is what seats it in
     // the banner. Its ink has to follow the page, not the card.
@@ -7158,14 +7327,97 @@ window.profSkinSet = function (key, value) {
   D.skin[key] = (key === 'cardL' || key === 'bgL') ? Number(value) : value;
   profSkinApply();
 };
+function sdRelLum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+function sdContrast(a, b) { const x = sdRelLum(a), y = sdRelLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+const sdHex = c => '#' + [c.r, c.g, c.b].map(v => v.toString(16).padStart(2, '0')).join('');
+/* PROFILE THEMES (Eric 12-15: "no preview … midnight, forest, orange, a light blue
+   that's more light than blue, and creme … readable text for all areas, so colour
+   changes automatically for text — don't let people set their text colour").
+   A theme is picked, never mixed: it decides the page colour, the ink, the accent
+   AND whether the profile is laid out as the dark or the light variant
+   (`profThemeLight` → the `s-home-v3--light` class), so every rule the app
+   already has for reading on dark / on light applies. ONLY the profile and the
+   Edit profile form wear it; the rest of the app keeps the Appearance setting.
+   Ink values were checked for WCAG contrast (main ink ≥ 7.5:1, sub ink ≥ 4.5:1,
+   accent ≥ 5:1) on each background. 12-15 later (Eric): Forest greener (the first
+   one read as black), Orange a real orange not a peach, Light blue bluer. */
+const PROF_THEMES = [
+  { id: 'midnight', name: 'Midnight',   mode: 'dark',  bg: '#111116', ink: '#ece8df', acc: '#e8a83c' },
+  { id: 'forest',   name: 'Forest',     mode: 'dark',  bg: '#1d4630', ink: '#eaf3e2', acc: '#f0bd55', title: '#8fdcaa' },
+  { id: 'orange',   name: 'Orange',     mode: 'light', bg: '#f28a2e', ink: '#1a0b01', acc: '#5a1d00', title: '#6a2200' },
+  { id: 'sky',      name: 'Light blue', mode: 'light', bg: '#b5d6f6', ink: '#081626', acc: '#0b4f9e', title: '#0f4c94' },
+  { id: 'creme',    name: 'Creme',      mode: 'light', bg: '#f5eddc', ink: '#1c140a', acc: '#946010', title: '#85540e' },
+];
+window.PROF_THEMES = PROF_THEMES;
+/* REDRAW AFTER A PROFILE EDIT (12-15). ⚠ NOT renderViewer(): that only rebuilds
+   the DESKTOP viewer, so on a phone every Edit profile button (themes, album /
+   song / artist / pin picks) changed the draft and nothing on screen moved —
+   "none of the edit profile buttons work". sdRerender() redraws whichever build
+   is showing. The page keeps its scroll position across the rebuild. */
+function pfeRerender() {
+  const sc = [...document.querySelectorAll('.s-prof2 .prof2-scroll')].find(el => el.getBoundingClientRect().height > 0);
+  const top = sc ? sc.scrollTop : 0, isEdit = !!(sc && sc.closest('.s-pfedit'));
+  (typeof sdRerender === 'function' ? sdRerender : renderViewer)();
+  const put = () => {
+    const nx = [...document.querySelectorAll(isEdit ? '.s-pfedit .prof2-scroll' : '.s-prof2:not(.s-pfedit) .prof2-scroll')].find(el => el.getBoundingClientRect().height > 0);
+    if (nx) nx.scrollTop = top;
+  };
+  put(); requestAnimationFrame(put); setTimeout(put, 60);
+}
+window.pfeRerender = pfeRerender;
+const profTheme = id => PROF_THEMES.find(t => t.id === id) || null;
+/* Is this profile laid out light? The theme says so; no theme → the app's own. */
+window.profThemeLight = function (P, fallback) {
+  const t = P && P.skin && profTheme(P.skin.theme);
+  return t ? t.mode === 'light' : !!fallback;
+};
+function profThemeCss(id) {
+  const T = profTheme(id); if (!T) return '';
+  const bg = sdRgb(T.bg), ink = sdRgb(T.ink), acc = T.acc, lt = T.mode === 'light';
+  const a2 = lt ? 0.76 : 0.68, a3 = lt ? 0.6 : 0.46;   // sub / faint ink: light pages need more
+  const base = sdMix(bg, lt ? -9 : 9);
+  return [
+    // ⚠ background written INLINE too: the persona skin paints
+    // `.app-screen.persona-<id>` with its own bg, which outranks --sd-bg (that is
+    // why the 12-11 presets never showed on a persona). Inline beats it.
+    '--sd-bg:' + T.bg, 'background:' + T.bg, 'color:' + T.ink,
+    '--pf-fg:' + T.ink, '--pf-fg2:' + sdCssA(ink, a2), '--pf-border:' + sdCssA(ink, 0.14),
+    '--pf-slot:' + T.bg, '--pf-slot-ink:' + T.ink, '--pf-slot-ink2:' + sdCssA(ink, a2),
+    '--pf-base:' + sdCss(base), '--pf-face:' + sdCss(sdMix(bg, lt ? -15 : 5)),
+    '--pf-ink:' + T.ink, '--pf-ink2:' + sdCssA(ink, a2),
+    '--pf-surface:' + sdCss(sdMix(bg, lt ? 55 : 5)), '--pf-edge:' + sdCssA(ink, 0.2),
+    '--sd-ink:' + T.ink, '--sd-ink2:' + sdCssA(ink, a2), '--sd-ink3:' + sdCssA(ink, a3),
+    // Section titles in a deep (light theme) or bright (dark theme) shade of the
+    // theme's own colour, so they stand out (Eric 12-15; each ≥ 4.5:1). Midnight keeps grey.
+    ...(T.title ? ['--pf-title:' + T.title] : []),
+    '--sd-line:' + sdCssA(ink, 0.1), '--sd-card:' + sdCssA(ink, 0.05), '--sd-pill:' + sdCssA(ink, 0.08),
+    // ⚠ light.css pins the accent with !important on every light screen; an
+    // inline !important is the only thing that outranks it.
+    '--star:' + acc, '--vinyl-gold:' + acc, '--v3-accent:' + acc, '--accent:' + acc,
+    '--persona-accent:' + acc + ' !important',
+  ].join(';');
+}
+/* Pick a theme. The page you are on IS the preview (it wears the draft), so this
+   re-renders: a theme can flip the page between the dark and light layouts. */
+window.profSkinTheme = function (id) {
+  const D = pfeditDraft();
+  D.skin = profTheme(id) ? { theme: id } : null;
+  pfeRerender();
+};
+/* Older calls (presets, the readability line) are gone with their markup. */
+window.profSkinPreset = function () {};
+window.profSkinFix = function () {};
+function profSkinReadout() {}
+window.profSkinReadout = profSkinReadout;
 /* Clear one half of the skin back to the theme's own colours. */
 window.profSkinClear = function (which) {
   const D = pfeditDraft();
   if (!D.skin) return;
   delete D.skin[which];
   delete D.skin[which + 'L'];
-  if (!D.skin.card && !D.skin.bg) D.skin = null;
-  renderViewer();               // safe here: a reset is a click, not a drag
+  if (which === 'bg') delete D.skin.ink;          // reset colours = background AND text
+  if (!D.skin.card && !D.skin.bg && !D.skin.ink) D.skin = null;
+  pfeRerender();               // safe here: a reset is a click, not a drag
 };
 /* ⚠ `.s-prof2`, NOT `.s-pfedit`. The viewer can have the profile and the edit
    page on stage at once (multi view, and both variants of each), and a skin that
@@ -7179,6 +7431,7 @@ window.profSkinClear = function (which) {
 function profSkinApply() {
   const css = profSkinCss(pfeditDraft());
   document.querySelectorAll('.s-prof2').forEach(el => el.setAttribute('style', css));
+  profSkinReadout();
 }
 
 /* Tags you own, for THIS SESSION only.
@@ -8541,11 +8794,11 @@ function computeAlbumColors(url) {
       }
 
         // ── Light-theme palette: same extracted hue, but tinted onto the cream bg ──
-        // instead of a dark box. Mix the accent toward #f0ece3 so the box reads as a
+        // instead of a dark box. Mix the accent toward #e4ddd0 so the box reads as a
         // pale wash of the album colour — a slight lift over the dark theme's boxes.
         const ah = accent.replace('#','');
         const AR = parseInt(ah.slice(0,2),16), AG = parseInt(ah.slice(2,4),16), AB = parseInt(ah.slice(4,6),16);
-        const CR = 240, CG = 236, CB = 227;              // #f0ece3 cream
+        const CR = 228, CG = 221, CB = 208;              // #e4ddd0 cream (toned down 12-01; was #f0ece3)
         const mixC = (c, a, t) => Math.round(c*(1-t) + a*t);
         const t1 = 0.44;                                  // box1 — the visible tint
         const L1r = mixC(CR,AR,t1), L1g = mixC(CG,AG,t1), L1b = mixC(CB,AB,t1);
@@ -10710,10 +10963,16 @@ function sdsZeroHtml(ov) {
 
 // One album row in the + flow's list. `why` is the song that found it.
 function sdsPickRowHtml(a, i) {
+  /* THE ALBUM'S RATING under its name (Eric 12-04: "show the rating underneath
+     the album info in the quick review + page, similar to how we have it in
+     artists") — the artist page's album cell line: discs + the score. */
+  const r = +(a.rating || (a.ref && a.ref.rating)) || 0;
+  const rate = r > 0 && typeof halfStars === 'function'
+    ? `<span class="wall2-rating sds-row-rate">${halfStars(r, 11)}<span class="wall2-score">${r.toFixed(1)}</span></span>` : '';
   return `
     <button class="sds-row sds-row--pick" data-type="album" data-i="${i}">
       <span class="sds-thumb" style="background-image:url('${a.image}')"></span>
-      <span class="sds-row-main"><span class="sds-row-t">${_sdsEsc(a.album)}</span><span class="sds-row-s"><b>${_sdsEsc(a.artist)}</b>${a.year ? ' · ' + a.year : ''}${a.why ? ' · has &ldquo;' + _sdsEsc(a.why) + '&rdquo;' : ''}${a.tag ? ' · <i class="sds-row-tag">' + _sdsEsc(a.tag) + '</i>' : ''}</span></span>
+      <span class="sds-row-main"><span class="sds-row-t">${_sdsEsc(a.album)}</span><span class="sds-row-s"><b>${_sdsEsc(a.artist)}</b>${a.year ? ' · ' + a.year : ''}${a.why ? ' · has &ldquo;' + _sdsEsc(a.why) + '&rdquo;' : ''}${a.tag ? ' · <i class="sds-row-tag">' + _sdsEsc(a.tag) + '</i>' : ''}</span>${rate}</span>
       <span class="sds-row-go">Review</span>
     </button>`;
 }
@@ -10870,8 +11129,11 @@ function runSearch() {
               <button class="sds-fcard-art" data-type="album" data-i="${i}" style="background-image:url('${ref.image}')" aria-label="Review ${_sdsEsc(ref.album)}"></button>
               <div class="sds-fcard-t" data-type="album" data-i="${i}">${_sdsEsc(ref.album)}</div>
               <div class="sds-fcard-s">${_sdsEsc(ref.artist)}</div>
-              <!-- No disc score under the cover (Eric 11-16); the friends stack
-                   sits ON the cover, top-left (CSS). -->
+              ${+ref.rating > 0 ? `<div class="wall2-rating sds-fcard-rate">${halfStars(+ref.rating, 11)}<span class="wall2-score">${(+ref.rating).toFixed(1)}</span></div>` : ''}
+              <!-- The rating is back UNDER the album info (Eric 12-04: "show the
+                   rating underneath the album info … similar to how we have it
+                   in artists" — the artist page's album cell line). The
+                   friends stack sits ON the cover, top-left (CSS). -->
               ${stack}
             </div>`;
       };
@@ -13232,7 +13494,7 @@ const PERSONA_INK2 = ['.v3-brand-tag', '.wall2-sub'];
    gold on screens with no cover. Delete this to give personas their colours back. */
 const PERSONA_HOUSE = {
   dark:  { bg: '#111116', ink: '#e8e2d6', ink2: 'rgba(232,226,214,0.5)', card: '#1a1a21' },
-  light: { bg: '#f0ece3', ink: '#1a1208', ink2: 'rgba(26,18,8,0.5)',     card: '#e2dccf' },
+  light: { bg: '#e4ddd0', ink: '#1a1208', ink2: 'rgba(26,18,8,0.5)',     card: '#d8d0c1' },
 };
 function personaSkinCss(p) {
   const k = `.app-screen.persona-${p.id}`;
@@ -13595,7 +13857,34 @@ function personaProfile(p) {
   P.playlistNames = (typeof plLists === 'function') ? plLists().slice(0, 3).map(x => x.name) : [];
   P.playlistCovers = A.slice(5, 8).map(a => a.image);
   P.recent = A.slice(5, 9).map(a => a.album);
+  /* CLEAN SLATE (Eric 12-15: "nuke my profile stuff"): your own profile starts
+     with no favourite albums / songs / artists, no pinned reviews and no tags —
+     you fill them from Edit profile. Then whatever you SAVED there is laid back
+     on (profMineLoad), so an edit survives the app reloading itself. */
+  Object.assign(P, { favs: [], favSongs: [], favSongsOwn: true, favArtists: [], favArtistsOwn: true, pins: [], tags: [], skin: null });
+  profMineLoad(p.id);
 }
+/* YOUR PROFILE EDITS, KEPT (12-15). In memory they died on every reload — and the
+   home-screen app reloads on each update — so a saved theme or album "didn't
+   take". Saved per persona in localStorage (sddev:-namespaced by the shim). */
+const PROF_MINE_KEY = 'sd-profile-mine-v1';
+const PROF_MINE_FIELDS = ['name', 'handle', 'bio', 'location', 'tags', 'skin', 'pic', 'favs', 'favSongs', 'favSongsOwn', 'favArtists', 'favArtistsOwn', 'pins'];
+function profMineAll() { try { return JSON.parse(localStorage.getItem(PROF_MINE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function profMineLoad(id) {
+  const m = profMineAll()[id || window.ACTIVE_PERSONA || 'you'];
+  if (m) PROF_MINE_FIELDS.forEach(k => { if (k in m) window.PROFILE[k] = m[k]; });
+}
+function profMineSave() {
+  const all = profMineAll(), P = window.PROFILE, out = {};
+  PROF_MINE_FIELDS.forEach(k => { if (P[k] !== undefined) out[k] = P[k]; });
+  all[window.ACTIVE_PERSONA || 'you'] = out;
+  try { localStorage.setItem(PROF_MINE_KEY, JSON.stringify(all)); }
+  catch (e) {   // a big uploaded photo can overflow storage: keep everything else
+    delete out.pic; all[window.ACTIVE_PERSONA || 'you'] = out;
+    try { localStorage.setItem(PROF_MINE_KEY, JSON.stringify(all)); } catch (e2) {}
+  }
+}
+window.profMineSave = profMineSave;
 
 /* The switcher. Two presentations of one list:
    - desktop toolbar: a segmented control, all options visible at once;
@@ -13943,6 +14232,7 @@ const PFE_KIND = {
   photo:    { title: 'Choose a photo',    ph: '' },
   tag:      { title: 'Your tags',        ph: '' },
   review:   { title: 'Pin a review',      ph: 'Search your reviews' },
+  artist:   { title: 'Choose an artist',  ph: 'Search artists' },
 };
 let _profSlot = 0;
 let _profKind = 'album';
@@ -13953,6 +14243,9 @@ window.openProfEditor = function (kind, slot) {
   const host = document.querySelector('.app-screen.s-pfedit')
             || document.querySelector('.app-screen.s-prof2')
             || document.querySelector('.app-screen') || document.body;
+  // 12-15: opened from the PROFILE itself, a pick writes PROFILE — never a draft
+  // left over from an Edit profile page that was walked away from.
+  if (!host.classList.contains('s-pfedit')) window.PFEDIT = null;
   const ov = ensureProfPicker();
   host.appendChild(ov);   // inherits the panel/home palette vars from .s-prof2
   profPickerBuild();
@@ -14027,6 +14320,18 @@ function profPickerItems(q) {
                    on: !!cur && cur.title === x.title && cur.album === x.album,
                    pick: `profPickSong('${obOc(x.key)}')` }));
   }
+  if (_profKind === 'artist') {
+    const cur = (T.favArtists || [])[_profSlot];
+    const seen = {}, out = [];
+    (window.ARCHIVE || []).slice().sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0)).forEach(a => {
+      const n = a.artist, k = String(n || '').toLowerCase();
+      if (!n || seen[k]) return; seen[k] = 1;
+      if (q && !k.includes(q)) return;
+      out.push({ img: (window.ARTIST_IMG && ARTIST_IMG[n]) || a.image, t: n, s: '', on: n === cur,
+                 round: true, pick: `profPickArtist('${obOc(n)}')` });
+    });
+    return out.slice(0, 60);
+  }
   if (_profKind === 'review') {
     // Your own review log, one per album — the pin is the album's name.
     const cur = (window.profPins ? profPins(T) : [])[_profSlot];
@@ -14092,6 +14397,7 @@ function profTagSync() {
   if (!window.pfeTagChips) return;
   const T = profFavTarget();
   document.querySelectorAll('.s-pfedit .pfe-tags').forEach(el => { el.innerHTML = pfeTagChips(T); });
+  if (window.pfeditDirtyPaint) pfeditDirtyPaint();
 }
 
 function profPickerRender(q) {
@@ -14099,7 +14405,7 @@ function profPickerRender(q) {
   const grid = ov.querySelector('.pp-grid'); if (!grid) return;
   if (_profKind === 'tag') { profTagGrid(grid); return; }
   const items = profPickerItems(q);
-  grid.className = 'pp-grid' + (_profKind === 'photo' ? ' pp-grid--photo' : '');
+  grid.className = 'pp-grid' + (_profKind === 'photo' ? ' pp-grid--photo' : '') + (_profKind === 'artist' ? ' pp-grid--artist' : '');
   grid.innerHTML = items.map(it => `
     <button class="pp-item${it.on ? ' pp-item--on' : ''}" onclick="${it.pick}">
       <span class="pp-img" style="background-image:url('${it.img}')"></span>
@@ -14111,12 +14417,17 @@ function profPickerRender(q) {
 // On the Edit Profile page everything edits the DRAFT, so an unsaved change can
 // still be thrown away by Cancel; elsewhere it edits PROFILE directly.
 function profFavTarget() { return window.PFEDIT || window.PROFILE; }
-function profAfterPick() { closeProfPicker(); renderViewer(); }
+function profAfterPick() {
+  if (!window.PFEDIT && window.profMineSave) profMineSave();   // picked straight on the profile: keep it (12-15)
+  closeProfPicker(); pfeRerender();
+}
 
 window.profPick = function (name) {
   const T = profFavTarget();
   if (!T.favs) T.favs = [];
-  T.favs[_profSlot] = name;
+  // Picking the album already in the slot empties it; one already in another slot moves.
+  if (T.favs[_profSlot] === name) T.favs[_profSlot] = '';
+  else { const j = T.favs.indexOf(name); if (j >= 0) T.favs[j] = ''; T.favs[_profSlot] = name; }
   profAfterPick();
 };
 /* Pin = set this slot to the album; picking the one already there clears it,
@@ -14138,7 +14449,26 @@ window.profPickSong = function (key) {
   const t = plnewPool().find(x => x.key === key); if (!t) return;
   const T = profFavTarget();
   if (!T.favSongs) T.favSongs = [];
-  T.favSongs[_profSlot] = { title: t.title, album: t.album, artist: t.artist };
+  const cur = T.favSongs[_profSlot];
+  if (cur && cur.title === t.title && cur.album === t.album) T.favSongs.splice(_profSlot, 1);
+  else {
+    const j = T.favSongs.findIndex(x => x && x.title === t.title && x.album === t.album);
+    if (j >= 0) T.favSongs.splice(j, 1);
+    T.favSongs[Math.min(_profSlot, T.favSongs.length)] = { title: t.title, album: t.album, artist: t.artist };
+  }
+  T.favSongs = T.favSongs.filter(Boolean);
+  profAfterPick();
+};
+/* Favourite artists: same rules as songs — same pick again removes it, the list closes up. */
+window.profPickArtist = function (name) {
+  const T = profFavTarget();
+  const L = (T.favArtists || []).filter(Boolean);
+  if (L[_profSlot] === name) L.splice(_profSlot, 1);
+  else {
+    const j = L.indexOf(name); if (j >= 0) L.splice(j, 1);
+    if (_profSlot < L.length) L[_profSlot] = name; else L.push(name);
+  }
+  T.favArtists = L.slice(0, PFE_ARTIST_MAX);
   profAfterPick();
 };
 window.profPickPlaylist = function (name) {
@@ -14194,9 +14524,35 @@ window.pfeditDraft = function () {
       // Seeded through profPins like tags: a persona with none authored still
       // shows two, so the form must open on what the profile shows.
       pins: (window.profPins ? profPins(P) : (P.pins || [])).slice(),
-      skin: P.skin ? { ...P.skin } : null };
+      /* 12-15: favourite songs + artists are edited as slots here, so the form
+         opens on what the profile SHOWS (hearted songs, your albums' artists…),
+         and saving makes that list the profile's own (favSongsOwn / favArtistsOwn). */
+      favSongs: (window.profFavSongList ? profFavSongList(P) : (P.favSongs || [])).map(x => ({ title: x.title, album: x.album, artist: x.artist })),
+      favArtists: (window.profFavArtistList ? profFavArtistList(P) : (P.favArtists || [])).slice(0, PFE_ARTIST_MAX),
+      skin: P.skin && P.skin.theme ? { theme: P.skin.theme } : null };
+    window.PFEDIT_BASE = pfeditSig(window.PFEDIT);
+    window.PFEDIT_SEED = { songs: JSON.stringify(window.PFEDIT.favSongs), arts: JSON.stringify(window.PFEDIT.favArtists) };
   }
   return window.PFEDIT;
+};
+const PFE_ARTIST_MAX = 5;   // 12-15: five favourite artists
+window.PFE_ARTIST_MAX = PFE_ARTIST_MAX;
+/* SAVE CHANGES shows only when something really changed (12-15, Eric: "save
+   changes appears at the bottom above the nav bar if u make changes, similar to
+   the review page"). The draft's editable fields, serialised; compared with the
+   copy taken when the form opened. */
+function pfeditSig(D) {
+  const pk = a => (a || []).map(x => x || '');
+  return JSON.stringify([D.name || '', D.handle || '', D.bio || '', D.location || '', pk(D.tags),
+    D.skin && D.skin.theme || '', D.pic || '', pk(D.favs).concat(['', '', '', '', '']).slice(0, 5),
+    (D.favSongs || []).filter(Boolean).map(x => x.title + '::' + x.album), pk(D.favArtists).filter(Boolean), pk(D.pins)]);
+}
+window.pfeditIsDirty = function () {
+  return !!window.PFEDIT && pfeditSig(window.PFEDIT) !== window.PFEDIT_BASE;
+};
+window.pfeditDirtyPaint = function () {
+  const d = pfeditIsDirty();
+  document.querySelectorAll('.s-pfedit').forEach(el => el.classList.toggle('pfe-dirty', d));
 };
 
 /* A keystroke in the form. Writes the draft and stops there — see the ⚠ above.
@@ -14219,6 +14575,7 @@ window.pfeditField = function (key, el) {
     document.querySelectorAll('.s-pfedit .pfe-count')
       .forEach(c => { c.textContent = el.value.length + '/240'; });
   }
+  pfeditDirtyPaint();
 };
 
 window.openProfileEdit = function () {
@@ -14229,12 +14586,14 @@ window.openProfileEdit = function () {
 };
 
 window.pfeditCancel = function () {
-  window.PFEDIT = null;          // draft dies here — PROFILE was never touched
+  window.PFEDIT = null; window.PFEDIT_BASE = null;   // draft dies here — PROFILE was never touched
   goBack('profile');
 };
 
 window.pfeditSave = function () {
   const D = pfeditDraft();
+  const seed = window.PFEDIT_SEED || {};
+  const touched = (k, v) => JSON.stringify(v) !== seed[k];
   // Commit only the fields this page owns; the stats and generated persona bits
   // on PROFILE are left alone.
   Object.assign(window.PROFILE, {
@@ -14257,12 +14616,17 @@ window.pfeditSave = function () {
     // The slots below the card. These MUST be listed here — the page edits them
     // on the draft, so anything missing from this whitelist is silently dropped
     // on save even though the edit page showed it working.
-    favSongs: (D.favSongs || []).slice(),
+    /* 12-15: a list you edited here becomes the profile's own (favSongsOwn /
+       favArtistsOwn); untouched, it stays derived, so songs you heart later
+       still show up. */
+    ...(touched('songs', D.favSongs) ? { favSongs: (D.favSongs || []).filter(Boolean).slice(0, 5), favSongsOwn: true } : {}),
+    ...(touched('arts', D.favArtists) ? { favArtists: (D.favArtists || []).filter(Boolean), favArtistsOwn: true } : {}),
     pins: (D.pins || []).slice(),
     playlistNames: (D.playlistNames || []).slice(),
     playlistCovers: (D.playlistCovers || []).slice(),
   });
-  window.PFEDIT = null;
+  window.PFEDIT = null; window.PFEDIT_BASE = null;
+  profMineSave();
   if (window.__sdToast) window.__sdToast('Profile updated');
   // NOT goBack(): the snapshot it pops holds a copy of PROFILE from before the
   // edit and goBack Object.assign()s it back, which would silently revert the
@@ -14723,7 +15087,10 @@ window.profPicksTab = function (btn) {
    for a friend's. Favorites carries home-style Fav songs / Fav albums tabs. */
 window.profListOpen = function (box) {
   const scr = box && box.closest('.app-screen');
-  const def = typeof PROF_LIST_BOXES !== 'undefined' && PROF_LIST_BOXES.find(b => b[0] === box.dataset.k);
+  // 12-15: 'reviews' (the quick row's Reviews button) is a list page too — their review cards.
+  const defs = (typeof PROF_LIST_BOXES !== 'undefined' ? PROF_LIST_BOXES : []).concat([['reviews', 'Reviews', 'pen', null]]);
+  const def = defs.find(b => b[0] === box.dataset.k);
+  const P = window.PROFILE || {};
   if (!scr || !def) return;
   sdHaptic(6);
   scr.querySelectorAll('.prof-list-page').forEach(pg => pg.remove());
@@ -14741,9 +15108,10 @@ window.profListOpen = function (box) {
       </button>
       <div class="prof-list-page-title">${def[1]}</div>
     </div>
-    ${profPicksHtml(window.PROFILE || {}, def[3])}`;
+    ${def[3] ? profPicksHtml(P, def[3]) : `<div class="prof-sec prof-revlist">${profReviewLog(P).map(e => profReviewCardHtml(P, e)).join('') || '<div class="prof-pins-empty">No reviews yet.</div>'}</div>`}`;
   const nav = scr.querySelector('.v3-bottom-nav');
   if (nav && nav.parentElement) nav.parentElement.insertBefore(pg, nav); else scr.appendChild(pg);
+  if (!def[3]) { try { tintFeedRecords(pg); markLongReviews(pg); setTimeout(() => markLongReviews(pg), 80); } catch (e) {} }
   requestAnimationFrame(() => pg.classList.add('open'));
 };
 window.profListClose = function (scr) {

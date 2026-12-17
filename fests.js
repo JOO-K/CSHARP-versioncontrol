@@ -129,11 +129,13 @@
   function syncProfile() {
     document.querySelectorAll('.prof-head .prof-tags').forEach(el => { el.outerHTML = profTagsHtml(window.PROFILE); });
     document.querySelectorAll('.s-pfedit .pfe-tags').forEach(el => { el.innerHTML = pfeTagChips(target()); });
+    if (window.pfeditDirtyPaint) pfeditDirtyPaint();   // 12-15: Save changes appears
   }
   function save(tags) {
     const T = target();
     T.tags = tags;
     if (T === window.PROFILE && window.sdPushProfile) sdPushProfile();   // the draft waits for Save
+    if (T === window.PROFILE && window.profMineSave) profMineSave();   // 12-15: kept across reloads
     paint(); syncProfile();
   }
   window.openFestPicker = function () {

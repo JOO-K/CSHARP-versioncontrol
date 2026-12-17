@@ -441,7 +441,13 @@ function bentoHtml() {
                  top corner (mirrors with hand mode). It carries .v3-rev-q and
                  data-k so toggleRevAction / syncQuickLog treat it as the same
                  favourite toggle the album page's quick-log square is. -->
-            <button class="v3-search-pill v3-artist-fav v3-rev-q" data-k="fav" title="Favorite" onclick="toggleRevAction(this, event)">${SD_ICONS.heart}</button>
+            <button class="v3-search-pill v3-artist-fav v3-rev-q" data-k="fav" title="Favorite" onclick="toggleRevAction(this, event)">${SD_ICONS.heart}<span class="v3-ap-lbl">Favorite</span></button>
+            <!-- PREVIEW (csharpdeveloper, Eric 12-01): leftmost of the three — Swipe
+                 through this artist's albums (doomscroll.js sdArtistPreview). -->
+            <button class="v3-search-pill v3-artist-prev" title="Preview their albums" aria-label="Preview their albums" onclick="event.stopPropagation(); if (window.sdArtistPreview) sdArtistPreview(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="v3-ap-lbl">Preview</span></button>
+            <!-- SHARE ARTIST (csharpdeveloper, Eric 11-30): beside the heart; opens
+                 the share sheet (sdShareArtist, share.js) with Send to friends. -->
+            <button class="v3-search-pill v3-artist-share" title="Share artist" aria-label="Share artist" onclick="event.stopPropagation(); sdShareArtist(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span class="v3-ap-lbl">Share</span></button>
 
           </div>`;
 }
@@ -506,11 +512,11 @@ function homeShellHtml(light, coversUp, cls) {
               <button class="v3-hdr-back" type="button" title="Back" aria-label="Back" onclick="event.stopPropagation(); sdHeaderBack(this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
               </button>
-              <button class="v3-bubble v3-bubble--notif has-notif" title="Notifications" aria-label="Notifications"
-                      onclick="sdOpenFromHeader('notifications')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <span class="v3-bubble-count">+5</span>
-              </button>
+              <!-- PATCH NOTES (csharpdeveloper, Eric 12-01): the bell is gone — every
+                   notification arrives in Messages now (dms.js) — and this corner opens
+                   the patch notes (sdPatchOpen, patchnotes.js). It keeps .v3-bubble--notif
+                   so the back caret still takes its place on pages with a way back. -->
+              <button class="v3-bubble v3-bubble--notif v3-bubble--notes" title="Patch notes" aria-label="Patch notes" onclick="event.stopPropagation(); sdPatchOpen(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>
             </div>
             <div class="v3-header-brand">
               <div class="v3-header-logo" role="img" aria-label="Spindeck"></div>
@@ -527,12 +533,11 @@ function homeShellHtml(light, coversUp, cls) {
               <button class="v3-bubble v3-bubble--settings" title="Settings" aria-label="Settings" onclick="sdOpenFromHeader('settings')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </button>
-              <!-- FEEDBACK (0.13, Eric 2026-10-03): the gear lives on your profile
-                   only; every other screen shows this bubble in its place — a
-                   speech bubble with three dots that opens the feedback popup
-                   (sdFeedbackOpen, app.js). Which one shows is app.css's call. -->
-              <button class="v3-bubble v3-bubble--feedback" title="Send feedback" aria-label="Send feedback" onclick="event.stopPropagation(); sdFeedbackOpen(this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="8" cy="10" r=".6" fill="currentColor"/><circle cx="12" cy="10" r=".6" fill="currentColor"/><circle cx="16" cy="10" r=".6" fill="currentColor"/></svg>
+              <!-- MESSAGES (csharpdeveloper, Eric 2026-11-30): the feedback bubble's
+                   place now holds the DM inbox (paper plane, sdDmOpen in dms.js;
+                   red count = unread chats). sdFeedbackOpen is kept, unused. -->
+              <button class="v3-bubble v3-bubble--dm" title="Messages" aria-label="Messages" onclick="event.stopPropagation(); sdDmOpen(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3 10.2 13.8"/><path d="M21.5 3 14.8 21l-4.6-7.2L3 9.3z"/></svg>
               </button>
             </div>
           </div>
@@ -566,9 +571,11 @@ function homeShellHtml(light, coversUp, cls) {
             <button class="wall2-cat v3-feed-tab" data-tab="friends" onclick="event.stopPropagation(); pickFeedTab(this)">Friends</button>
             <button class="wall2-cat v3-feed-tab" data-tab="popular" onclick="event.stopPropagation(); pickFeedTab(this)">Popular</button>
             <button class="wall2-cat v3-feed-tab" data-tab="you" onclick="event.stopPropagation(); pickFeedTab(this)">Your reviews</button>
-            <!-- 2026-10-12: a placeholder, coming soon — disabled, no data-tab, so
-                 pickFeedTab / paintFeedTabs never touch it. -->
-            <button class="wall2-cat v3-feed-tab--soon" disabled aria-disabled="true" title="Coming soon">Live</button>
+            <!-- IMPORT (csharpdeveloper, Eric 12-17: "change live to import for
+                 now"): how to bring your data over from other apps, platform by
+                 platform (sdImportFeedHtml, import.js). LIVE's HÖR BERLIN feed
+                 (liveFeedHtml, app.js) is kept, just not on a tab. -->
+            <button class="wall2-cat v3-feed-tab" data-tab="import" onclick="event.stopPropagation(); pickFeedTab(this)">Import</button>
           </div>
 
           <!-- SCROLL: activity feed — notification-style rows, filled by
@@ -613,6 +620,10 @@ function homeShellHtml(light, coversUp, cls) {
                   <button class="sd-log-opt v3-rev-opt" data-k="listened" onclick="toggleRevAction(this, event)"><span class="sd-log-opt-ico">${SD_ICONS.ear}</span><span class="sd-log-opt-lbl">Listened</span></button>
                   <button class="sd-log-opt v3-rev-opt" data-k="later" onclick="toggleRevAction(this, event)"><span class="sd-log-opt-ico">${SD_ICONS.clock}</span><span class="sd-log-opt-lbl">Listen later</span></button>
                   <button class="sd-log-opt v3-rev-opt" data-k="fav" onclick="toggleRevAction(this, event)"><span class="sd-log-opt-ico">${SD_ICONS.heart}</span><span class="sd-log-opt-lbl">Favorite</span></button>
+                  <!-- SHARE (csharpdeveloper, Eric 12-01: "add the share button to the album
+                       page … the end of the chain of 3 icons"). Not a toggle: sdShare opens
+                       the share sheet with your review of this album (share.js 'review'). -->
+                  <button class="sd-log-opt v3-rev-shareopt" data-kind="album" data-arg="" onclick="event.stopPropagation(); sdShare(this)"><span class="sd-log-opt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="sd-log-opt-lbl">Share</span></button>
                 </div>
               </div>
 
@@ -926,11 +937,11 @@ function appHeader(subtitle) {
               <button class="v3-hdr-back" type="button" title="Back" aria-label="Back" onclick="event.stopPropagation(); sdHeaderBack(this)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
               </button>
-              <button class="v3-bubble v3-bubble--notif has-notif" title="Notifications" aria-label="Notifications"
-                      onclick="sdOpenFromHeader('notifications')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <span class="v3-bubble-count">+5</span>
-              </button>
+              <!-- PATCH NOTES (csharpdeveloper, Eric 12-01): the bell is gone — every
+                   notification arrives in Messages now (dms.js) — and this corner opens
+                   the patch notes (sdPatchOpen, patchnotes.js). It keeps .v3-bubble--notif
+                   so the back caret still takes its place on pages with a way back. -->
+              <button class="v3-bubble v3-bubble--notif v3-bubble--notes" title="Patch notes" aria-label="Patch notes" onclick="event.stopPropagation(); sdPatchOpen(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></button>
             </div>
             <div class="v3-header-brand">
               <div class="v3-header-logo" role="img" aria-label="Spindeck"></div>
@@ -945,12 +956,11 @@ function appHeader(subtitle) {
               <button class="v3-bubble v3-bubble--settings" title="Settings" aria-label="Settings" onclick="sdOpenFromHeader('settings')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </button>
-              <!-- FEEDBACK (0.13, Eric 2026-10-03): the gear lives on your profile
-                   only; every other screen shows this bubble in its place — a
-                   speech bubble with three dots that opens the feedback popup
-                   (sdFeedbackOpen, app.js). Which one shows is app.css's call. -->
-              <button class="v3-bubble v3-bubble--feedback" title="Send feedback" aria-label="Send feedback" onclick="event.stopPropagation(); sdFeedbackOpen(this)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="8" cy="10" r=".6" fill="currentColor"/><circle cx="12" cy="10" r=".6" fill="currentColor"/><circle cx="16" cy="10" r=".6" fill="currentColor"/></svg>
+              <!-- MESSAGES (csharpdeveloper, Eric 2026-11-30): the feedback bubble's
+                   place now holds the DM inbox (paper plane, sdDmOpen in dms.js;
+                   red count = unread chats). sdFeedbackOpen is kept, unused. -->
+              <button class="v3-bubble v3-bubble--dm" title="Messages" aria-label="Messages" onclick="event.stopPropagation(); sdDmOpen(this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3 10.2 13.8"/><path d="M21.5 3 14.8 21l-4.6-7.2L3 9.3z"/></svg>
               </button>
             </div>
             ${userEl}
@@ -1689,11 +1699,18 @@ function profEarsHtml() {
    Gone with the card: the name banner and its pill (sizeProfName finds no
    canvas and returns), and the Furry skin's ears on the profile. */
 function profHeadHtml(P) {
+  const impIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
   const editIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   const pinIco  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
   const act = window.PROFILE_GUEST
     ? '<button class="prof-act prof-act--follow" onclick="toggleProfFollow(this)" aria-pressed="false" title="Follow"><span class="prof-act-lbl">Follow</span></button>'
-    : '<button class="prof-act prof-act--edit" title="Edit profile" onclick="event.stopPropagation(); openProfileEdit()"><span class="prof-act-ico">' + editIco + '</span><span class="prof-act-lbl">Edit profile</span></button>';
+    : '<div class="prof-acts">'
+      + '<button class="prof-act prof-act--edit" title="Edit profile" onclick="event.stopPropagation(); openProfileEdit()"><span class="prof-act-ico">' + editIco + '</span><span class="prof-act-lbl">Edit profile</span></button>'
+      /* IMPORT MUSIC (Eric 12-17): moved up from the big row at the bottom of
+         the profile to sit beside Edit profile, in its clothes. Opens Home's
+         Import tab (sdImportGo, import.js), the platform-by-platform guide. */
+      + '<button class="prof-act prof-act--imp" title="Import music" onclick="event.stopPropagation(); sdImportGo()"><span class="prof-act-ico">' + impIco + '</span><span class="prof-act-lbl">Import music</span></button>'
+      + '</div>';
   return `
             <div class="prof-head">
               <div class="prof-pic" style="background-image:url('${P.pic || ''}')"></div>
@@ -2058,14 +2075,23 @@ function profReviewCardHtml(P, e) {
 }
 function profPinsHtml(P) {
   const log = profReviewLog(P);
-  const rows = profPins(P)
-    .map(n => n && log.find(e => e.album.album === n))
-    .filter(Boolean)
-    .map(e => profReviewCardHtml(P, e)).join('');
+  const pins = profPins(P);
+  const found = pins.map(n => n && log.find(e => e.album.album === n)).filter(Boolean);
+  const rows = found.map(e => profReviewCardHtml(P, e)).join('');
+  /* 12-15: your own profile pins in place (a dashed "Pin a review" row → the
+     review picker, next free slot); someone else's with no pins shows nothing. */
+  const mine = !window.PROFILE_GUEST;
+  let slot = pins.findIndex(n => !n); if (slot < 0) slot = pins.length;
+  // 12-17: one + row per free pin (all three when none are pinned), each → the next free slot
+  const add = mine && log.length ? Array.from({ length: Math.max(0, PROF_PIN_MAX - found.length) }, () => `
+              <button class="pfe-add pfe-add--row prof-pin-add" onclick="openProfEditor('review', '${slot}')">
+                <span class="pfe-add-plus">+</span><span class="pfe-add-lbl">Pin a review</span>
+              </button>`).join('') : '';
+  if (!rows && !add) return '';
   return `
             <div class="prof-sec prof-pins">
-              <div class="prof-sec-hd">Pinned reviews</div>
-              ${rows || `<div class="prof-pins-empty">Pin up to ${PROF_PIN_MAX} of your reviews from Edit profile.</div>`}
+              <div class="prof-sec-hd prof-tabhd"><span>Pinned reviews</span></div>
+              ${rows}${add}
             </div>`;
 }
 
@@ -2209,6 +2235,27 @@ const PROF_LIST_BOXES = [
   ['listened', 'Listened',     'ear',   ['listened']],
   ['later',    'Listen later', 'clock', ['later']],
 ];
+/* THE QUICK ROW (Eric 12-15: "below the following count and above the fav albums
+   a Reviews button and the 3 icons fav, listen later and listened, so you can
+   see these quickly on people's profiles; pressing one opens a page with the
+   list"). Reviews = their review log as cards; the icons open the same list
+   pages the old boxes did (profListOpen). The boxes under the pins are gone. */
+function profQuickHtml(P) {
+  const L = profPicksLists(P);
+  const ico = (typeof SD_ICONS !== 'undefined') ? SD_ICONS : {};
+  const nRev = profReviewLog(P).length;
+  const cnt = keys => keys.reduce((t, x) => t + (L[x] || []).length, 0);
+  const icons = [['fav', 'Favorites', 'heart', ['songs', 'albums']], ['later', 'Listen later', 'clock', ['later']], ['listened', 'Listened', 'ear', ['listened']]];
+  return `
+            <div class="prof-quick">
+              <button class="prof-quick-rev" type="button" data-k="reviews" onclick="profListOpen(this)">
+                <b>Reviews</b><span>${nRev}</span>
+              </button>${icons.map(([k, label, icon, keys]) => `
+              <button class="prof-quick-ico" type="button" data-k="${k}" title="${label}" aria-label="${label}" onclick="profListOpen(this)">
+                ${ico[icon] || ''}<span>${cnt(keys)}</span>
+              </button>`).join('')}
+            </div>`;
+}
 function profListsHtml(P) {
   const L = profPicksLists(P);
   const ico = (typeof SD_ICONS !== 'undefined') ? SD_ICONS : {};
@@ -2225,8 +2272,146 @@ function profListsHtml(P) {
             </div>`;
 }
 
+/* FAVOURITE SONGS + FAVOURITE ARTISTS (csharpdeveloper, Eric 12-11: "on the
+   profile page can we get favorite songs as well as artists below the albums
+   — songs a list of top 5, fav artists horizontal scrolling bubbles").
+   Songs: the songs you hearted (song:: drafts with fav, newest first — your
+   own profile only), then P.favSongs; five, numbered. Artists: P.favArtists,
+   then the artists of your favourite albums and songs; round photos
+   (ARTIST_IMG, else fetched by sdArtistPic after paint) on a sideways rail. */
+/* The favourite songs / artists a profile shows. 12-15: once saved from Edit
+   profile (favSongsOwn / favArtistsOwn) the profile's own list is the whole
+   answer; before that they are derived (hearted songs, your albums' artists). */
+window.profFavSongList = function (P) {
+  const A = window.ARCHIVE || [];
+  const findAlb = name => A.find(a => a.album === name);
+  const own = !window.PROFILE_GUEST;
+  const songs = [], seenS = {};
+  const addSong = (title, album, artist, image) => {
+    const k = (title + '::' + album).toLowerCase();
+    if (!title || seenS[k] || songs.length >= 5) return;
+    const a = findAlb(album);
+    seenS[k] = 1;
+    songs.push({ title, album, artist: artist || (a && a.artist) || '', image: (a && a.image) || image || '' });
+  };
+  if (P.favSongsOwn) { (P.favSongs || []).forEach(x => x && addSong(x.title, x.album, x.artist)); return songs; }
+  if (own && typeof logDrafts === 'function') {
+    const all = logDrafts();
+    Object.keys(all).filter(k => k.indexOf('song::') === 0 && all[k].fav)
+      .sort((x, y) => (all[y].updated || 0) - (all[x].updated || 0))
+      .forEach(k => { const [, t, al] = k.split('::'); const d = all[k], sn = d.snap || {}; addSong(t, al, sn.artist || d.subtitle, sn.image || d.image); });
+  }
+  (P.favSongs || []).forEach(x => x && addSong(x.title, x.album, x.artist));
+  return songs;
+};
+window.profFavArtistList = function (P) {
+  const artists = [], seenA = {};
+  const addArtist = n => { const k = String(n || '').toLowerCase(); if (!n || seenA[k] || artists.length >= 5) return; seenA[k] = 1; artists.push(n); };   // 12-15: five favourite artists
+  (P.favArtists || []).forEach(addArtist);
+  if (P.favArtistsOwn) return artists;
+  try { (profPicksLists(P).albums || []).forEach(r => addArtist(r.artist)); } catch (e) {}
+  profFavSongList(P).forEach(x => addArtist(x.artist));
+  return artists;
+};
+function profFavSongsArtistsHtml(P) {
+  const at = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const songs = profFavSongList(P);
+  const artists = profFavArtistList(P);
+
+  const img = n => (window.ARTIST_IMG && ARTIST_IMG[n]) || '';
+  /* LIKES + COMMENTS (Eric 12-11: "show likes and comments similar to another
+     page") — the artist page's Songs row: a heart (yours lit, with the song's
+     like count, seeded so it reads the same every time) and the comment bubble
+     with the thread's count (songCmtKey / cmtCount, same numbers as the album
+     page's tracklist). */
+  const heartSvg = typeof RVP_HEART !== 'undefined' ? RVP_HEART : '♥';
+  const cmtSvg = typeof CMT_SVG !== 'undefined' ? CMT_SVG : '';
+  const fmt = n => (typeof window.fmtRc === 'function' ? window.fmtRc(n) : String(n));
+  const likesOf = x => { const r = typeof seedRand === 'function' ? seedRand('songlike::' + x.title + '::' + x.album) : Math.random; return 40 + Math.floor(r() * r() * 4800); };
+  const engage = x => {
+    const fav = typeof songIsFav === 'function' && songIsFav({ album: x.album }, x.title);
+    const ck = typeof songCmtKey === 'function' ? songCmtKey(x.title, x.album) : '';
+    const ct = typeof songCmtTotal === 'function' ? songCmtTotal(x.title, x.album) : 0;
+    const cn = typeof cmtCount === 'function' ? cmtCount(ck, ct) : ct;
+    const likes = likesOf(x) + (fav ? 1 : 0);
+    return `<span class="prof-topsong-eng">
+                    <span class="prof-topsong-lk${fav ? ' on' : ''}">${heartSvg}<b>${fmt(likes)}</b></span>
+                    <span class="prof-topsong-cm">${cmtSvg}<b class="v3-song-cmt-n" data-k="${at(ck)}" data-n="${ct}">${cn || 0}</b></span>
+                  </span>`;
+  };
+  const songRows = songs.map((x, i) => `
+                <button class="prof-song prof-topsong" data-alb="${at(x.album)}" data-artist="${at(x.artist)}" onclick="profPickOpen(this)">
+                  <span class="prof-topsong-n">${i + 1}</span>
+                  <span class="prof-song-art" style="background-image:url('${at(x.image)}')"></span>
+                  <span class="prof-song-meta">
+                    <span class="prof-song-title">${at(x.title)}</span>
+                    <span class="prof-song-sub">${at(x.artist)}${x.album ? ' · ' + at(x.album) : ''}</span>
+                  </span>
+                  ${engage(x)}
+                </button>`).join('');
+  const bubs = artists.map(n => {
+    const u = img(n);
+    return `
+                <button class="prof-artbub" type="button" data-artist="${at(n)}"${u ? '' : ' data-need="1"'} onclick="event.stopPropagation(); window.openArtistPageFor && openArtistPageFor(this.dataset.artist)">
+                  <span class="prof-artbub-img"${u ? ` style="background-image:url('${at(u)}')"` : ''}>${u ? '' : at(n.charAt(0).toUpperCase())}</span>
+                  <span class="prof-artbub-name">${at(n)}</span>
+                </button>`;
+  }).join('');
+  if (artists.length) setTimeout(profArtBubHydrate, 0);
+  /* 12-15 (Eric: "add them from the profile page if it's your profile, and don't
+     show it if they didn't set it"): on YOUR profile the next free slot is a
+     dashed + row / bubble that opens the picker; on someone else's an empty
+     section is simply not there. */
+  const mine = !window.PROFILE_GUEST;
+  const plus = '<span class="pfe-add-plus">+</span>';
+  /* 12-17 (Eric: "i still only see one fav artist bubble"): EVERY free slot
+     shows its +, not just the next one — five songs, five artists. Each opens
+     the picker on the NEXT free slot (songs.length / artists.length), so a pick
+     never leaves a gap in the list. */
+  const free = n => Array.from({ length: mine ? Math.max(0, 5 - n) : 0 }, (_, k) => n + k);
+  const addSong = free(songs.length).map(i => `
+                <button type="button" class="prof-song prof-topsong pfe-fsong pfe-fsong--empty" onclick="openProfEditor('song', ${songs.length})">
+                  <span class="prof-topsong-n">${i + 1}</span>
+                  <span class="prof-song-art pfe-fsong-art">${plus}</span>
+                  <span class="prof-song-meta"><span class="prof-song-title">Add a song</span></span>
+                </button>`).join('');
+  const addArt = free(artists.length).map(() => `
+                <button class="prof-artbub pfe-fart--empty" type="button" onclick="openProfEditor('artist', ${artists.length})">
+                  <span class="prof-artbub-img">${plus}</span>
+                  <span class="prof-artbub-name">Add</span>
+                </button>`).join('');
+  return (songRows || addSong ? `
+            <div class="prof-sec prof-topsongs">
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite songs</span></div>
+              <div class="prof-songs">${songRows}${addSong}
+              </div>
+            </div>` : '') + (bubs || addArt ? `
+            <div class="prof-sec prof-favartists">
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite artists</span></div>
+              <div class="prof-artrail">${bubs}${addArt}
+              </div>
+            </div>` : '');
+}
+window.profArtBubHydrate = profArtBubHydrate;
+function profArtBubHydrate() {
+  if (typeof sdArtistPic !== 'function') return;
+  document.querySelectorAll('.prof-artbub[data-need]').forEach(b => {
+    b.removeAttribute('data-need');
+    const n = b.dataset.artist;
+    sdArtistPic({ artist: n }).then(u => {
+      if (!u) return;
+      const el = b.querySelector('.prof-artbub-img');
+      const im = new Image();
+      im.onload = () => { el.textContent = ''; el.style.backgroundImage = `url('${u}')`; el.classList.add('ok'); };
+      im.src = u;
+    });
+  });
+}
+
 function profFavsHtml(P) {
   const findAlb = name => (window.ARCHIVE || []).find(a => a.album === name);
+  // 12-15: someone else's profile with no favourite albums shows no wheel at all.
+  if (window.PROFILE_GUEST && !(P.favs || []).some(n => findAlb(n))) return '';
   const esc = s2 => String(s2).replace(/'/g, '\'');
   const favs = [0, 1, 2, 3, 4];
 
@@ -2257,7 +2442,7 @@ function profFavsHtml(P) {
      rail's scroll position. */
   return `
             <div class="prof-sec prof-favs">
-              <div class="prof-sec-hd prof-sec-hd--row"><span>Favourite albums</span>${typeof shareBtnHtml === 'function' ? shareBtnHtml('favs', '') : ''}</div>
+              <div class="prof-sec-hd prof-sec-hd--row prof-tabhd"><span>Favourite albums</span>${typeof shareBtnHtml === 'function' ? shareBtnHtml('favs', '') : ''}</div>
               <!-- THE RAIL LOOPS. The same five discs are emitted PROF_FAV_LOOPS
                    times over, and profFavLoop teleports the scroll back to the
                    middle copy by exactly one set width once it settles. The jump
@@ -2350,7 +2535,7 @@ function profileHtml(light) {
      Listened · Listen later as one segmented picker (`profPicksHtml`). */
 
   return `
-      <div class="app-screen s-home-v3 s-prof2${window.PROFILE_GUEST ? ' s-prof2--guest' : ''}${light ? ' s-home-v3--light' : ''}"
+      <div class="app-screen s-home-v3 s-prof2${window.PROFILE_GUEST ? ' s-prof2--guest' : ''}${(window.profThemeLight ? profThemeLight(P, light) : light) ? ' s-home-v3--light' : ''}"
            style="${window.profSkinCss ? profSkinCss(P) : ''}">
         ${appHeader()}
         <div class="v3-body">
@@ -2361,18 +2546,28 @@ function profileHtml(light) {
 
             ${profStatsHtml(P)}
 
+            <!-- Reviews + Favorites / Listen later / Listened, each opens its list page (12-15). No backticks here: template. -->
+            ${profQuickHtml(P)}
+
             <!-- THE ALBUM WHEEL is back again (Eric, 2026-10-14; it was off for
                  0.20 on 10-13): the five favourite albums as discs on an endless
                  arc (profFavsHtml; profFavBoot lays it out from applyProfColors).
                  No backticks here: template. -->
             ${profFavsHtml(P)}
 
+            <!-- Favourite songs (top 5) + favourite artists (bubbles), 12-11. No backticks here: template. -->
+            ${profFavSongsArtistsHtml(P)}
+
             ${profPinsHtml(P)}
 
             <!-- The lists — Favorites · Listened · Listen later as three boxes
                  UNDER the pins (11-23; the tabbed picker that sat above the pins
                  is now each box's page). No backticks here: template. -->
-            ${profListsHtml(P)}
+            <!-- (12-15) the three list boxes moved up into profQuickHtml. -->
+
+            <!-- IMPORT YOUR MUSIC: the big row that sat here (12-04) is now the
+                 small "Import music" button beside Edit profile (12-17,
+                 profHeadHtml → sdImportGo). -->
 
             <!-- Review history is OFF the profile (Eric 11-23: "below the three
                  icons can we not have review history"). logHtml is still built
@@ -2384,6 +2579,86 @@ function profileHtml(light) {
         ${nowBar()}
         ${bottomNav('profile')}
       </div>`;
+}
+
+/* EDIT PROFILE · FAVOURITES (12-15, Eric: "let them add their fav album, songs
+   and artist by pressing the empty versions of their bubbles so it's a similar
+   format"). Same shapes as the profile: five album DISCS, five numbered song
+   ROWS, a rail of round artist BUBBLES. An empty slot is a dashed copy of its
+   shape with a +; a filled one swaps through the same picker (openProfEditor). */
+function pfeFavsHtml(D) {
+  const at = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const A = window.ARCHIVE || [];
+  const findAlb = name => name && A.find(a => a.album === name);
+  const plus = '<span class="pfe-add-plus">+</span>';
+
+  const discs = [0, 1, 2, 3, 4].map(i => {
+    const a = findAlb((D.favs || [])[i]);
+    return a
+      ? `<button type="button" class="pfe-fdisc" onclick="openProfEditor('album', ${i})" title="${at(a.album)}">
+                  <span class="pfe-fdisc-img" style="background-image:url('${at(a.image)}')"></span><span class="pfe-fdisc-hole"></span></button>`
+      : `<button type="button" class="pfe-fdisc pfe-fdisc--empty" onclick="openProfEditor('album', ${i})" title="Add a favourite album">${plus}</button>`;
+  }).join('');
+
+  /* 12-15 (Eric: "look like the 5 album circle ring we have, with blanks"): the
+     profile's own wheel (profFavsHtml) — empty discs are its dashed + discs — with
+     every disc routed to the picker (profFavTap's last arg = 1) and no share button. */
+  const wheel = profFavsHtml(D)
+    .replace(/(profFavTap\(this, event, \d+, )0\)/g, (m, a) => a + '1)')
+    .replace('<div class="prof-sec prof-favs">', '<div class="prof-sec prof-favs pfe-favs">')
+    .replace(/<button[^>]*sd-share-btn[\s\S]*?<\/button>/, '');
+  void discs;
+  const songs = (D.favSongs || []).filter(Boolean);
+  const songRows = [0, 1, 2, 3, 4].map(i => {
+    const x = songs[i];
+    if (!x) {
+      // Only the next free row is offered; the rest stay quiet placeholders.
+      const next = i === songs.length;
+      return `<button type="button" class="prof-song prof-topsong pfe-fsong pfe-fsong--empty${next ? '' : ' is-later'}" onclick="openProfEditor('song', ${songs.length})">
+                  <span class="prof-topsong-n">${i + 1}</span>
+                  <span class="prof-song-art pfe-fsong-art">${plus}</span>
+                  <span class="prof-song-meta"><span class="prof-song-title">${next ? 'Add a song' : ''}</span></span>
+                </button>`;
+    }
+    const a = findAlb(x.album);
+    return `<button type="button" class="prof-song prof-topsong pfe-fsong" onclick="openProfEditor('song', ${i})">
+                  <span class="prof-topsong-n">${i + 1}</span>
+                  <span class="prof-song-art" style="background-image:url('${at((a && a.image) || '')}')"></span>
+                  <span class="prof-song-meta">
+                    <span class="prof-song-title">${at(x.title)}</span>
+                    <span class="prof-song-sub">${at(x.artist)}${x.album ? ' · ' + at(x.album) : ''}</span>
+                  </span>
+                  <span class="pfe-fswap">Change</span>
+                </button>`;
+  }).join('');
+
+  const max = window.PFE_ARTIST_MAX || 10;
+  const arts = (D.favArtists || []).filter(Boolean).slice(0, max);
+  const img = n => (window.ARTIST_IMG && ARTIST_IMG[n]) || '';
+  const bubs = arts.map((n, i) => {
+    const u = img(n);
+    return `
+                <button class="prof-artbub" type="button" data-artist="${at(n)}"${u ? '' : ' data-need="1"'} onclick="openProfEditor('artist', ${i})">
+                  <span class="prof-artbub-img"${u ? ` style="background-image:url('${at(u)}')"` : ''}>${u ? '' : at(n.charAt(0).toUpperCase())}</span>
+                  <span class="prof-artbub-name">${at(n)}</span>
+                </button>`;
+  }).join('') + Array.from({ length: max - arts.length }, (_, k) => `
+                <button class="prof-artbub pfe-fart--empty${k ? ' is-later' : ''}" type="button" onclick="openProfEditor('artist', ${arts.length})">
+                  <span class="prof-artbub-img">${plus}</span>
+                  <span class="prof-artbub-name">${k ? '' : 'Add'}</span>
+                </button>`).join('');
+  if (arts.length) setTimeout(() => window.profArtBubHydrate && profArtBubHydrate(), 0);
+
+  return `
+            ${wheel}
+            <div class="prof-sec prof-topsongs pfe-favsongs">
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite songs</span></div>
+              <div class="prof-songs">${songRows}</div>
+            </div>
+            <div class="prof-sec prof-favartists pfe-favarts">
+              <div class="prof-sec-hd prof-tabhd"><span>Favourite artists</span></div>
+              <div class="prof-artrail pfe-artrail">${bubs}</div>
+            </div>`;
 }
 
 // Edit Profile — a FORM, not the profile.
@@ -2469,14 +2744,16 @@ function profileEditHtml(light) {
      own reviews); picking the one already in the slot clears it. */
   const pinNames = (typeof profPins === 'function') ? profPins(D) : [];
   const pinLog = profReviewLog(D);
+  /* 12-15 (Eric: "for pinned reviews let's show the review"): the profile's own
+     review card (profReviewCardHtml), inert here, with a Change pill; an empty
+     slot is a dashed row. Tap either → the review picker. */
   const pinsHtml = [0, 1, 2].map(i => {
     const e = pinNames[i] && pinLog.find(x => x.album.album === pinNames[i]);
-    if (!e) return addTile('review', i, 'Pin a review', 'tile');
-    return `<button class="prof-pl pfe-slot" onclick="openProfEditor('review', '${i}')" title="Replace">
-      <span class="prof-pl-cover" style="background-image:url('${e.album.image}')"></span>
-      <span class="prof-pl-nm">${e.album.album}</span>
-      <span class="prof-pl-meta pfe-pin-q">${Number(e.rating).toFixed(1)} · ${e.text}</span>
-    </button>`;
+    if (!e) return addTile('review', i, 'Pin a review', 'row');
+    return `<div class="pfe-pin" role="button" tabindex="0" onclick="openProfEditor('review', '${i}')" title="Change">
+      ${profReviewCardHtml(D, e)}
+      <span class="pfe-fswap pfe-pin-chg">Change</span>
+    </div>`;
   }).join('');
 
   /* csharpuser (2026-09-22): favourite albums, playlists and favourite songs
@@ -2484,7 +2761,7 @@ function profileEditHtml(light) {
      reviews stay — they are reviews. */
 
   return `
-      <div class="app-screen s-home-v3 s-prof2 s-pfedit${light ? ' s-home-v3--light' : ''}"
+      <div class="app-screen s-home-v3 s-prof2 s-pfedit${(window.profThemeLight ? profThemeLight(D, light) : light) ? ' s-home-v3--light' : ''}${window.pfeditIsDirty && pfeditIsDirty() ? ' pfe-dirty' : ''}"
            style="${window.profSkinCss ? profSkinCss(D) : ''}">
         ${appHeader()}
         <div class="v3-body">
@@ -2495,7 +2772,7 @@ function profileEditHtml(light) {
                 <span class="v3-ring plp-ring"><span class="v3-ring-spin">${dots}</span></span>
               </button>
               <span class="pfe-editing">Editing profile</span>
-              <button class="pfe-save" data-pfe="save" onclick="pfeditSave()">Save changes</button>
+              <span></span>
             </div>
 
             <!-- The picture, on its own above the form — the one field you
@@ -2524,36 +2801,24 @@ function profileEditHtml(light) {
 
               ${field('location', 'Location', D.location, 'Country or city', 30)}
 
-              <!-- Colour. Two pickers, and each is TWO controls: the RGB value
-                   and a lightness. Separate on purpose -- "what colour" and
-                   "how dark" are different decisions, and one combined picker
-                   throws the depth away every time you move the hue.
-                   ⚠ The BACKGROUND you are picking is the page you are standing
-                   on: profSkinApply writes --sd-bg onto this very screen, so it
-                   changes under your thumb as you drag. The card is not on this
-                   page (this is a form), which is what the swatch is for. -->
-              <!-- ⚠ THE PREVIEW IS DRIVEN BY NOTHING. It paints itself from
-                   var(--sd-bg) and var(--pf-base), which profSkinCss has
-                   already written inline on this very screen, so it follows the
-                   sliders with no JS behind it and cannot disagree with the
-                   card it previews. It shows the DERIVED tokens too (the inner
-                   pane is --pf-face, the text ticks are --pf-ink), so a colour
-                   that makes your own bio unreadable says so here rather than
-                   on your profile. -->
-              <div class="pfe-row">
-                <span class="pfe-lbl">Preview</span>
+              <!-- THEME (12-15): pick one of PROF_THEMES; no preview, no colour
+                   pickers -- this page wears the theme as you pick it, and the
+                   text colour follows the theme so it always reads. -->
+              <div class="pfe-row pfe-row--tall">
+                <span class="pfe-lbl">Theme</span>
                 <div class="pfe-field">
-                  <div class="pfe-prev"><span class="pfe-prev-card"><span class="pfe-prev-pane"></span></span></div>
+                  <div class="pfe-themes">${(window.PROF_THEMES || []).map(t => `
+                    <button type="button" class="pfe-theme${D.skin && D.skin.theme === t.id ? ' on' : ''}" onclick="profSkinTheme('${t.id}')" style="--th-bg:${t.bg};--th-ink:${t.ink};--th-acc:${t.acc}">
+                      <span class="pfe-theme-sw"><i></i></span><span class="pfe-theme-nm">${t.name}</span>
+                    </button>`).join('')}
+                  </div>
                 </div>
               </div>
-
-              ${skinRow('card', 'Card colour', '#3a3b45')}
-              ${skinRow('bg', 'Background', '#111116')}
 
               <!-- Tags, where Occupation used to be. Not typed: you wear what
                    you own, so the row is a button onto the tag sheet. -->
               <div class="pfe-row">
-                <span class="pfe-lbl">Tags</span>
+                <span class="pfe-lbl">Festivals</span>
                 <div class="pfe-field">
                   <button class="pfe-tags" onclick="openProfEditor('tag')" title="Choose your tags">${pfeTagChips(D)}</button>
                 </div>
@@ -2561,14 +2826,24 @@ function profileEditHtml(light) {
             </div>
 
             <!-- Everything below is chosen, not typed: each slot opens the same
-                 category-aware popup (openProfEditor in app.js). -->
+                 category-aware popup (openProfEditor in app.js).
+                 12-15: favourite albums, songs and artists in the profile's own
+                 shapes (discs, numbered rows, round bubbles); an empty one is a
+                 dashed + of the same shape. Tap a filled one to swap it; picking
+                 the same thing again takes it off. No backticks here: template. -->
+            ${pfeFavsHtml(D)}
+
             <div class="prof-sec">
-              <div class="prof-sec-hd">Pinned reviews</div>
-              <div class="prof-pls">${pinsHtml}</div>
+              <div class="prof-sec-hd prof-tabhd"><span>Pinned reviews</span></div>
+              <div class="pfe-pins">${pinsHtml}</div>
             </div>
 
           </div>
         </div>
+        <!-- SAVE CHANGES (12-15): only while something changed (.pfe-dirty,
+             pfeditDirtyPaint), floating just above the nav like the review
+             sheet's Post review. -->
+        <div class="pfe-savebar"><button type="button" class="sd-log-savebtn pfe-savebtn" onclick="pfeditSave()">Save changes</button></div>
         ${nowBar()}
         ${bottomNav('profile')}
       </div>`;

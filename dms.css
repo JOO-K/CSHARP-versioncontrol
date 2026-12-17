@@ -1,0 +1,463 @@
+/* MESSAGES (csharpdeveloper, Eric 2026-11-30) — dms.js. Dark, DM Sans, the
+   feedback card's greys; your bubbles are the app's light ink on dark, theirs
+   a raised grey. Inbox stays put; New message and a thread slide in over it. */
+
+/* the header bubble: paper plane + unread count (html --sd-dm-n, painted by dms.js) */
+.v3-bubble--dm { position: relative; }
+.v3-bubble--dm svg { width: 17px; height: 17px; margin: 1px 1px 0 0; }
+.v3-bubble--dm::after {
+  content: var(--sd-dm-n, ""); position: absolute; top: -3px; right: -3px;
+  min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px;
+  background: #ff3b5c; color: #fff; font: 700 9.5px/15px 'DM Sans', var(--font-main), sans-serif; text-align: center;
+  display: none;
+}
+html.sd-dm-has .v3-bubble--dm::after { display: block; }
+.s-prof2:not(.s-prof2--guest) .v3-bubble--dm { display: none; }   /* your own profile has the gear there */
+
+.sd-dm {
+  position: absolute; inset: 0; z-index: 9000; overflow: hidden;
+  background: #0f0f11; color: #ececec;
+  font-family: 'DM Sans', var(--font-main), system-ui, sans-serif;
+  opacity: 0; transform: translateX(24px);
+  transition: opacity .22s ease, transform .26s cubic-bezier(.22, 1, .36, 1);
+}
+.sd-dm.open { opacity: 1; transform: none; }
+.sd-dm button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+
+.sd-dm-view {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  background: #0f0f11; padding-top: var(--sd-sat, 0px);   /* was max(…, 44px): a forced 44px gap no other screen has (Eric 12-01) */
+}
+.sd-dm-new, .sd-dm-thread {
+  transform: translateX(100%); transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+  box-shadow: -12px 0 30px rgba(0,0,0,.35);
+}
+.sd-dm-view.is-up { transform: none; }
+
+.sd-dm-hd { display: flex; align-items: center; gap: 8px; padding: 6px 10px 10px; flex: 0 0 auto; }
+.sd-dm-ic { width: 36px; height: 36px; border-radius: 50%; display: grid !important; place-items: center; flex: 0 0 auto; }
+.sd-dm-ic:active { background: rgba(255,255,255,.08) !important; }
+.sd-dm-ic svg { width: 22px; height: 22px; }
+.sd-dm-title { flex: 1; text-align: center; font-size: 17px; font-weight: 700; }
+
+.sd-dm-av {
+  display: block; flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%;
+  background: #2a2a2e center / cover no-repeat;
+}
+
+.sd-dm-search {
+  margin: 0 16px 12px; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; height: 38px; border-radius: 10px; background: #1d1d21; color: #8b8b92;
+}
+.sd-dm-search svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.sd-dm-search input {
+  flex: 1; min-width: 0; border: 0; outline: none; background: none; color: #fff;
+  font: inherit; font-size: 16px;
+}
+.sd-dm-search input::placeholder { color: #75757c; }
+
+.sd-dm-faces {
+  display: flex; gap: 14px; overflow-x: auto; padding: 2px 16px 14px; flex: 0 0 auto;
+  scrollbar-width: none;
+}
+.sd-dm-faces::-webkit-scrollbar { display: none; }
+.sd-dm-face { display: flex !important; flex-direction: column; align-items: center; gap: 6px; width: 64px; flex: 0 0 auto; }
+.sd-dm-face .sd-dm-av { width: 60px; height: 60px; box-shadow: 0 0 0 2px #0f0f11, 0 0 0 3.5px #e8a83c; }
+.sd-dm-face span:last-child { font-size: 11.5px; color: #b8b8be; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sd-dm-lbl { padding: 4px 16px 6px; font-size: 15px; font-weight: 700; flex: 0 0 auto; }
+.sd-dm-list { flex: 1; overflow-y: auto; padding-bottom: 40px; overscroll-behavior: contain; }
+.sd-dm-row { display: flex !important; align-items: center; gap: 12px; width: 100%; padding: 8px 16px !important; }
+.sd-dm-row:active { background: rgba(255,255,255,.05) !important; }
+.sd-dm-rowtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sd-dm-rowtx b { font-size: 14.5px; font-weight: 600; }
+.sd-dm-rowtx i { font-style: normal; font-size: 13px; color: #8f8f96; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-dm-row.is-unread b { font-weight: 800; }
+.sd-dm-row.is-unread i { color: #f2f2f2; font-weight: 600; }
+.sd-dm-dot { width: 9px; height: 9px; border-radius: 50%; background: #e8a83c; flex: 0 0 auto; }
+.sd-dm-empty { padding: 30px 16px; text-align: center; color: #75757c; font-size: 14px; }
+
+/* thread */
+.sd-dm-who { flex: 1; min-width: 0; display: flex !important; align-items: center; gap: 10px; }
+.sd-dm-who .sd-dm-av { width: 34px; height: 34px; }
+.sd-dm-who > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.sd-dm-who b { font-size: 15px; }
+.sd-dm-who i { font-style: normal; font-size: 11.5px; color: #8f8f96; }
+.sd-dm-thread .sd-dm-hd { border-bottom: 1px solid #1f1f23; }
+
+.sd-dm-msgs {
+  flex: 1; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 2px; padding: 0 12px 12px;
+}
+.sd-dm-intro { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 0 22px; margin-top: auto; }
+.sd-dm-intro .sd-dm-av.big { width: 84px; height: 84px; margin-bottom: 6px; }
+.sd-dm-intro b { font-size: 17px; }
+.sd-dm-intro i { font-style: normal; font-size: 12.5px; color: #8f8f96; }
+.sd-dm-when { align-self: center; margin: 14px 0 8px; font-size: 11.5px; color: #75757c; }
+
+.sd-dm-msg { display: flex; max-width: 76%; }
+.sd-dm-msg.me { align-self: flex-end; }
+.sd-dm-msg.them { align-self: flex-start; }
+.sd-dm-msg.tail { margin-bottom: 8px; }
+.sd-dm-bub {
+  padding: 9px 13px; border-radius: 20px; font-size: 15px; line-height: 1.35; word-wrap: break-word; overflow-wrap: anywhere;
+}
+.sd-dm-msg.them .sd-dm-bub { background: #26262b; color: #f0f0f0; }
+.sd-dm-msg.me .sd-dm-bub { background: #ececec; color: #121214; }
+.sd-dm-msg.them.tail .sd-dm-bub { border-bottom-left-radius: 6px; }
+.sd-dm-msg.me.tail .sd-dm-bub { border-bottom-right-radius: 6px; }
+.sd-dm-msg.is-new { animation: sd-dm-pop .28s cubic-bezier(.22, 1, .36, 1); }
+@keyframes sd-dm-pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* an album sent in a message — the cover as a card; a tap opens the album page */
+.sd-dm-alb {
+  display: flex !important; flex-direction: column; gap: 2px; width: 176px; padding: 8px !important;
+  border-radius: 18px; background: #1d1d21 !important; border: 1px solid #2a2a30 !important;
+}
+.sd-dm-cover { display: block; width: 160px; height: 160px; border-radius: 10px; background: #2a2a2e center / cover no-repeat; margin-bottom: 6px; }
+.sd-dm-alb b { font-size: 13.5px; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-dm-alb i { font-style: normal; font-size: 12px; color: #8f8f96; padding: 0 2px 2px; }
+
+.sd-dm-typing .sd-dm-bub { display: flex; gap: 4px; padding: 13px 14px; }
+.sd-dm-typing i { width: 6px; height: 6px; border-radius: 50%; background: #9a9aa2; animation: sd-dm-dot 1s infinite ease-in-out; }
+.sd-dm-typing i:nth-child(2) { animation-delay: .15s; }
+.sd-dm-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes sd-dm-dot { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+
+.sd-dm-compose {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  margin: 0 10px max(var(--sd-sab, 0px), 14px); padding: 5px 5px 5px 16px;
+  border-radius: 24px; background: #1d1d21; border: 1px solid #2a2a30;
+}
+.sd-dm-input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: #fff; font: inherit; font-size: 16px; height: 34px; }
+.sd-dm-input::placeholder { color: #75757c; }
+.sd-dm-send {
+  width: 34px; height: 34px; border-radius: 50%; display: grid !important; place-items: center;
+  background: #e8a83c !important; color: #121214 !important; transition: opacity .15s, transform .15s;
+}
+.sd-dm-send:disabled { opacity: .3; cursor: default; }
+.sd-dm-send:not(:disabled):active { transform: scale(.9); }
+.sd-dm-send svg { width: 18px; height: 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-dm, .sd-dm-new, .sd-dm-thread { transition: none; }
+  .sd-dm-msg.is-new, .sd-dm-typing i { animation: none; }
+}
+
+/* ── SHARED ALBUMS / ARTISTS (Eric 11-30) ── */
+.sd-dm-rate { display: flex; align-items: center; gap: 6px; margin: 6px 2px 0; font-size: 12px; }
+.sd-dm-rate em, .sd-dm-rev em { font-style: normal; color: #8f8f96; }
+.sd-dm-rate b, .sd-dm-rev b { color: #e8a83c; font-size: 15px; font-weight: 800; }
+.sd-dm-discs { display: inline-flex; gap: 2px; }
+.sd-dm-discs i {
+  width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box;
+  border: 1.5px solid rgba(232,168,60,.55);
+}
+.sd-dm-discs i.f { background: #e8a83c; border-color: #e8a83c; }
+.sd-dm-discs i.h { background: linear-gradient(90deg, #e8a83c 50%, transparent 50%); border-color: #e8a83c; }
+.sd-dm-quote {
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 6px 2px 2px; font-size: 13px; line-height: 1.35; color: #dcdce0; quotes: '“' '”';
+}
+.sd-dm-rev { display: flex; flex-direction: column; margin: 6px 2px 0; font-size: 12px; }
+.sd-dm-cover.round { border-radius: 50%; }
+.sd-dm-art { align-items: center; text-align: center !important; }
+
+/* the share sheet's "Send to" row (share.js shareDmRow) — inherits the sheet's ink */
+.sd-share-dm { flex-shrink: 0; margin: 0 0 10px; }
+.sd-share-dm-hd { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .6; margin: 0 0 8px 2px; }
+.sd-share-dm-faces { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
+.sd-share-dm-faces::-webkit-scrollbar { display: none; }
+.sd-share-dm-face {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; width: 56px;
+  background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer;
+}
+.sd-share-dm-face > span:last-child { font-size: 11px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.sd-share-dm-av {
+  position: relative; width: 50px; height: 50px; border-radius: 50%;
+  background: #2a2a2e center / cover no-repeat; transition: transform .15s;
+}
+.sd-share-dm-av i {
+  position: absolute; right: -2px; bottom: -2px; width: 19px; height: 19px; border-radius: 50%;
+  display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 800;
+  background: #e8a83c; color: #121214; box-shadow: 0 0 0 2px var(--sd-sheet, #1c1c1c);
+  transform: scale(0); transition: transform .18s cubic-bezier(.3, 1.6, .5, 1);
+}
+.sd-share-dm-face.on .sd-share-dm-av { transform: scale(.92); }
+.sd-share-dm-face.on .sd-share-dm-av i { transform: scale(1); }
+.sd-share-dm-go { display: flex; gap: 8px; margin-top: 10px; }
+.sd-share-dm-go[hidden] { display: none; }
+.sd-share-dm-msg {
+  flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid rgba(128,128,128,.35); background: rgba(128,128,128,.1); color: inherit; font: inherit; font-size: 16px; outline: none;
+}
+.sd-share-dm-send {
+  height: 38px; padding: 0 16px; border: 0; border-radius: 10px; cursor: pointer;
+  background: #e8a83c; color: #121214; font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap;
+}
+
+/* the artist page's share button, left of the heart (same spot rules as .v3-artist-fav) */
+.s-home-v3 .v3-artist-share { display: none; }
+.s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-share {
+  display: flex; align-items: center; justify-content: center;
+  position: absolute; left: auto; top: auto; right: 48px; bottom: 13px; height: 7.54%;
+  width: auto; min-width: 0; margin: 0; padding: 4px; border: none; background: none; box-shadow: none;
+  color: rgba(232,226,214,0.85); transform: none; z-index: 6; cursor: pointer;
+}
+.s-home-v3--light.s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-share { color: rgba(26,18,8,0.6); }
+.s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-share svg { width: 23px; height: 23px; }
+.s-home-v3--review.s-home-v3--album.s-home-v3--artist .v3-artist-share:active { transform: scale(.9); }
+
+/* ── THE BENTO CARD (Eric 12-01) — a shared album / artist as home's compact
+   bento (dms.js bentoHtml): stepped shell in the cover's colour (--dm-b, set by
+   tintBentos), cover, CD in the notch, pill arrow, info strip under the cover,
+   the sender's rating down the right column. The old cover card is replaced. */
+.sd-dm-alb { width: 236px; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0; gap: 0; }
+.sd-dm-art { align-items: stretch; text-align: left !important; }
+.sd-dm-bento { position: relative; display: block; width: 100%; aspect-ratio: 689 / 638; margin-bottom: 26px; --dm-b: #2a2520; }   /* the CD hangs ~5% below the shell, plus air (Eric 12-01) */
+.sd-dm-bento svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+.sd-dm-bento .sh { fill: var(--dm-b); transition: fill .3s; }
+.sd-dm-bento .for { fill: rgba(0,0,0,.22); stroke: rgba(255,255,255,.07); stroke-width: 2; }
+.sd-dm-bento .pil { fill: rgba(232,226,214,.92); }
+.sd-dm-bento .hole { fill: #0f0f11; }
+.sd-dm-bento .sc { fill: #e8a83c; font: 800 72px 'DM Sans', sans-serif; text-anchor: middle; letter-spacing: -2px; }
+.sd-dm-bento .lb { fill: rgba(232,226,214,.55); font: 700 19px 'DM Sans', sans-serif; letter-spacing: 2px; text-anchor: middle; }
+.sd-dm-bento .pl { fill: rgba(232,226,214,.85); font: 800 38px 'DM Sans', sans-serif; text-anchor: middle; }
+.sd-dm-bento .ring { fill: none; stroke: rgba(255,255,255,.45); stroke-width: 3; }   /* soft ring (round 3: solid white was too strong) */
+.sd-dm-bento .sd { fill: rgba(232,226,214,.55); font: 700 40px 'DM Sans', sans-serif; letter-spacing: 4px; text-anchor: middle; dominant-baseline: middle; text-transform: uppercase; }
+.sd-dm-bento circle.f, .sd-dm-bento path.f { fill: #e8a83c; }
+.sd-dm-bento circle.e { fill: none; stroke: rgba(232,168,60,.55); stroke-width: 4; }
+.sd-dm-bento .cdi { transform-box: fill-box; transform-origin: center; animation: sd-dm-spin 12s linear infinite; }
+@keyframes sd-dm-spin { to { transform: rotate(360deg); } }
+/* the strip: SVG y 534.5–637.5 under the cover, x 0–538 */
+.sd-dm-bento-strip {
+  position: absolute; left: 0; top: 83.8%; width: 78%; height: 16.2%;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 9px; box-sizing: border-box; min-width: 0;
+}
+.sd-dm-bento-strip b, .sd-dm-bento-strip i {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 !important; line-height: 1.15;
+}
+.sd-dm-bento-strip b { font-size: 12px; font-weight: 700; color: rgba(232,226,214,.92); }
+.sd-dm-bento-strip i { font-style: normal; font-size: 10.5px; color: rgba(232,226,214,.6); }
+.sd-dm-alb > .sd-dm-rate, .sd-dm-alb > .sd-dm-quote, .sd-dm-alb > .sd-dm-rev { margin-left: 4px; margin-right: 4px; }
+.sd-dm-alb > .sd-dm-rate { margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .sd-dm-bento .cdi { animation: none; } }
+html.sd-reduce-motion .sd-dm-bento .cdi { animation: none; }
+
+/* round 2 (Eric 12-01): the square corner button over the SVG's top-right
+   square (x 556.5–688.5, y 0.5–132.5 of 689 × 676) and a roomier strip */
+.sd-dm-corner {
+  position: absolute; left: 80.8%; top: 0; width: 19.2%; height: 19.6%;
+  display: grid; place-items: center; color: rgba(232,226,214,.88); border-radius: 8px;
+}
+.sd-dm-corner svg { width: 46%; height: 46%; }
+.sd-dm-corner:active { background: rgba(255,255,255,.08); }
+.sd-dm-corner.on { color: #e8a83c; }
+.sd-dm-corner[data-flag="fav"].on { color: #ff5c8a; }
+.sd-dm-bento-strip { gap: 3px; padding: 0 12px; }
+.sd-dm-bento-strip b { font-size: 13.5px; }
+.sd-dm-bento-strip i { font-size: 11.5px; }
+
+/* round 3 (Eric 12-01): bare corner icon 8px larger, year on the strip's right,
+   air above a card */
+.sd-dm-corner { border-radius: 0; }
+.sd-dm-corner svg { width: 29px; height: 29px; }
+.sd-dm-corner:active { background: none; opacity: .6; }
+.sd-dm-bento-strip i { display: flex; justify-content: space-between; gap: 8px; }
+.sd-dm-bento-strip i span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-dm-bento-strip i span + span { flex-shrink: 0; }
+.sd-dm-msg:has(.sd-dm-bento) { margin-top: 14px; }
+
+/* round 4 (Eric 12-01): the card is larger (288px, was 236) with text and
+   icons at the same px — the SVG's type is in viewBox units, so its sizes
+   below are the old ones × 236/288. Score is WHITE and is the OVERALL average;
+   the sender's rating (.ss) is the gold one. */
+.sd-dm-msg:has(.sd-dm-bento) { max-width: 86%; }
+.sd-dm-alb { width: min(288px, 100%); }
+.sd-dm-bento .sc { fill: #f2efe9; font-size: 59px; }
+.sd-dm-bento .lb { fill: rgba(232,226,214,.55); font: 700 20px 'DM Sans', sans-serif; letter-spacing: 2px; text-anchor: middle; }
+.sd-dm-bento .ss { fill: #e8a83c; font: 800 40px 'DM Sans', sans-serif; }
+.sd-dm-bento .sc.fr { fill: #e8a83c; }   /* the sender's score: OVERALL's shape, gold */
+.sd-dm-bento .pl { font-size: 31px; }
+.sd-dm-bento .sd { font-size: 33px; }
+
+/* round 6 (Eric 12-01): the shell is the cover blurred HEAVILY (SVG
+   feGaussianBlur, clipped to the shell; --dm-b stays under it while it loads),
+   darkened so the strip and scores read; the corner notch is the old
+   pill-height one (y 0–67.5 of 676), so the corner icon sits in that band. */
+.sd-dm-bento .bgi { opacity: .95; }
+.sd-dm-bento .bgt { fill: rgba(10,9,8,.42); }
+.sd-dm-corner { height: 10%; }
+
+/* round 7 (Eric 12-01): the corner holds Listen later + the like heart side by
+   side (an artist: the heart alone), icons 3px smaller (26px) */
+.sd-dm-corners {
+  position: absolute; left: 80.8%; top: 0; width: 19.2%; height: 10%;
+  display: flex; align-items: center; justify-content: center; gap: 4px; z-index: 1;
+}
+.sd-dm-corners .sd-dm-corner { position: static; width: auto; height: 100%; padding: 0 2px; }
+.sd-dm-corners .sd-dm-corner svg { width: 26px; height: 26px; }
+/* round 7b: the pair was too big for the 55px band (2×26 + gap + padding ran
+   edge to edge) — 21px icons, evenly spread across the band, no padding */
+.sd-dm-corners { justify-content: space-evenly; gap: 0; }
+.sd-dm-corners .sd-dm-corner { padding: 0; flex: 0 0 auto; }
+.sd-dm-corners .sd-dm-corner svg { width: 21px; height: 21px; display: block; }
+
+/* the inbox faces row: overflow-x: auto clips the Y axis too, and the gold
+   ring (box-shadow 3.5px outside the photo) sat in 2px of top padding, so its
+   top was cut off. 6px of room keeps the whole ring. */
+.sd-dm-faces { padding-top: 6px; }
+
+/* round 8 (Eric 12-01): the strip's album / artist names larger */
+.sd-dm-bento-strip { gap: 2px; }
+.sd-dm-bento-strip b { font-size: 15.5px; }
+.sd-dm-bento-strip i { font-size: 13px; }
+
+/* the CD on a DM card opens Swipe with that album (12-01): an invisible hit disc */
+.sd-dm-bento .cdhit { fill: transparent; pointer-events: all; cursor: pointer; }
+.sd-dm-bento .cdhit:active { fill: rgba(255,255,255,.08); }
+
+/* ══ PATCH NOTES + NOTIFICATIONS AS MESSAGES (csharpdeveloper, Eric 12-01) ══ */
+/* the header's top-left bubble: a dot until the newest notes are opened */
+.v3-bubble--notes { position: relative; }
+.v3-bubble--notes::after {
+  content: ''; position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%;
+  background: #e8a83c; box-shadow: 0 0 0 2px var(--bg, #111116); display: none;
+}
+html.sd-pn-new .v3-bubble--notes::after { display: block; }
+
+/* the patch notes page, inside the phone screen */
+.sd-pn {
+  position: absolute; inset: 0; z-index: 9100; display: flex; flex-direction: column;
+  padding-top: var(--sd-sat, 0px);
+  background: #0f0f11; color: #ececec; font-family: 'DM Sans', var(--font-main), sans-serif;
+  transform: translateX(-100%); transition: transform .26s cubic-bezier(.2,.7,.2,1);
+}
+.sd-pn.open { transform: none; }
+.sd-pn-hd { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; padding: 8px 10px 6px; flex: 0 0 auto; }
+.sd-pn-hd b { text-align: center; font-size: 17px; }
+.sd-pn-x { width: 40px; height: 40px; padding: 8px; border: 0; background: none; color: inherit; cursor: pointer; }
+.sd-pn-x svg { width: 100%; height: 100%; display: block; }
+.sd-pn-list { flex: 1; overflow-y: auto; padding: 4px 18px 40px; overscroll-behavior: contain; }
+.sd-pn-entry { padding: 16px 0 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.sd-pn-entry:last-child { border-bottom: 0; }
+.sd-pn-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #8f8f96; }
+.sd-pn-meta i { font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 7px; border-radius: 999px; background: #e8a83c; color: #121214; }
+.sd-pn-entry h3 { margin: 6px 0 10px; font-size: 18px; font-weight: 700; }
+.sd-pn-entry ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+.sd-pn-entry li { font-size: 14.5px; line-height: 1.42; color: #d6d6da; }
+.sd-pn-entry li::marker { color: #e8a83c; }
+
+/* an interaction, in a chat */
+.sd-dm-actmsg { flex-direction: column; align-items: flex-start; gap: 4px; }
+.sd-dm-act {
+  display: flex; align-items: center; gap: 10px; max-width: 86%; padding: 9px 10px 9px 12px; border-radius: 18px;
+  background: #1f1f24; border: 1px solid rgba(255,255,255,.06); font-size: 14px; line-height: 1.3; color: #d6d6da;
+}
+.sd-dm-act b { color: #fff; font-weight: 700; }
+.sd-dm-actic { flex: 0 0 auto; width: 20px; height: 20px; color: #ff5c8a; }
+.sd-dm-actic svg { width: 100%; height: 100%; display: block; }
+.sd-dm-act--comment .sd-dm-actic { color: #8fb4ff; }
+.sd-dm-act--follow .sd-dm-actic { color: #4fd18b; }
+.sd-dm-act--milestone .sd-dm-actic { color: #e8a83c; }
+.sd-dm-acttx { flex: 1 1 auto; min-width: 0; }
+.sd-dm .sd-dm-actimg { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 6px; background: #2a2a2e center / cover no-repeat; }
+.sd-dm .sd-dm-followback {
+  flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; background: #e8a83c; color: #121214;
+  font-size: 12.5px; font-weight: 700; text-align: center; white-space: nowrap;
+}
+.sd-dm .sd-dm-followback.on { background: rgba(255,255,255,.12); color: #fff; }
+.sd-dm-actq { margin-left: 0; }
+.sd-dm-compose[hidden] { display: none; }
+.sd-dm-msg.sd-dm-actmsg { max-width: 88%; }
+.sd-dm-actmsg .sd-dm-act { max-width: 100%; }
+/* the Spindeck chat, pinned first in the inbox */
+.sd-dm-badge {
+  margin-left: 7px; padding: 2px 6px; border-radius: 999px; vertical-align: 2px;
+  background: #e8a83c; color: #121214; font: 800 9.5px/1.2 'DM Sans', sans-serif; font-style: normal;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.sd-dm-row.is-official { border-bottom: 1px solid rgba(255,255,255,.07); }
+
+/* ══ RECENT ACTIVITY (csharpdeveloper, Eric 12-03) ══════════════════════════
+   The faces row and the Spindeck chat are gone. The inbox's list opens with
+   one "Recent activity" row (music note) above the Messages label; it opens
+   .sd-dm-activity, a feed of BATCHED updates (dms.js batches / batchHtml). */
+.sd-dm-chats { display: block; }
+.sd-dm-activity {
+  transform: translateX(100%); transition: transform .3s cubic-bezier(.22, 1, .36, 1);
+  box-shadow: -12px 0 30px rgba(0,0,0,.35);
+}
+.sd-dm-activity .sd-dm-hd { border-bottom: 1px solid #1f1f23; }
+.sd-ra-row { margin-bottom: 8px; }
+.sd-ra-ico {
+  flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: #e8a83c; color: #121214;
+}
+.sd-ra-ico svg { width: 25px; height: 25px; }
+.sd-ra-n {
+  flex: 0 0 auto; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px;
+  background: #e8a83c; color: #121214; font-size: 11.5px; font-weight: 800; line-height: 20px; text-align: center;
+}
+
+.sd-ra-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 40px; }
+.sd-ra-when { padding: 16px 4px 8px; }
+.sd-ra-card {
+  position: relative; display: flex; flex-direction: column; gap: 9px; margin-bottom: 8px;
+  padding: 11px 12px; border-radius: 16px; background: #18181c; border: 1px solid rgba(255,255,255,.05);
+}
+.sd-ra-card.is-unread::before {
+  content: ''; position: absolute; left: -7px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  border-radius: 50%; background: #e8a83c;
+}
+.sd-ra-card.is-new { animation: sd-dm-pop .32s cubic-bezier(.22, 1, .36, 1); }
+.sd-ra-main { display: flex; align-items: center; gap: 11px; }
+.sd-ra-tx { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.32; color: #c9c9ce; }
+.sd-ra-tx b { color: #fff; font-weight: 700; }
+.sd-ra-tx i { font-style: normal; color: #75757c; font-size: 12.5px; white-space: nowrap; }
+
+/* people: one or two overlapping faces with the kind's badge on the corner */
+.sd-ra-faces { position: relative; flex: 0 0 auto; width: 44px; height: 44px; }
+.sd-ra-faces .sd-dm-av { width: 44px; height: 44px; cursor: pointer; }
+.sd-ra-faces.is-two .sd-dm-av { position: absolute; width: 32px; height: 32px; box-shadow: 0 0 0 2px #18181c; }
+.sd-ra-faces.is-two .sd-dm-av:first-child { right: 0; top: 0; z-index: 1; }
+.sd-ra-faces.is-two .sd-dm-av:nth-child(2) { left: 0; bottom: 0; }
+.sd-ra-kind {
+  position: absolute; right: -3px; bottom: -3px; z-index: 2; width: 19px; height: 19px; border-radius: 50%;
+  display: grid; place-items: center; background: #18181c; color: #ff5c8a;
+}
+.sd-ra-kind svg { width: 12px; height: 12px; }
+.sd-ra-kind--comment { color: #8fb4ff; }
+.sd-ra-kind--follow { color: #4fd18b; }
+
+/* Spindeck's own updates: an icon tile */
+.sd-ra-tile {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+  background: rgba(232,168,60,.14); color: #e8a83c;
+}
+.sd-ra-tile svg { width: 22px; height: 22px; }
+.sd-ra-tile--viral { background: linear-gradient(135deg, #ff7a3c, #ff3b5c); color: #fff; }
+.sd-ra-tile--rising { background: rgba(79,209,139,.15); color: #4fd18b; }
+
+/* a reach update (viral / picking up) carries its numbers */
+.sd-ra-card--viral {
+  background: linear-gradient(160deg, rgba(255,122,60,.16), rgba(255,59,92,.08) 55%, #18181c);
+  border-color: rgba(255,92,80,.28);
+}
+.sd-ra-stats { display: flex; gap: 6px; padding-left: 55px; flex-wrap: wrap; }
+.sd-ra-stats > span {
+  display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 9px; border-radius: 999px;
+  background: rgba(255,255,255,.07); font-size: 11.5px; color: #a8a8ae;
+}
+.sd-ra-stats b { font-size: 13px; color: #fff; font-weight: 800; }
+.sd-ra-quote {
+  margin-left: 55px; padding: 8px 11px; border-radius: 12px; background: #232328;
+  font-size: 13.5px; line-height: 1.35; color: #e2e2e6;
+}
+
+/* THE PATCH NOTES DOT, SEEN (Eric 12-04: "make the patch notes update show,
+   it's like inside the circle"). The button is still `.v3-bubble--notif`,
+   whose overflow: hidden clipped the dot into the circle's corner. It now
+   sits ON the rim, outside, like the DM count. */
+.v3-bubble--notes { overflow: visible; }
+.v3-bubble--notes::after { top: -3px; right: -3px; width: 10px; height: 10px; }
